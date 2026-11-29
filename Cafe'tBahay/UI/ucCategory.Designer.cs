@@ -1,16 +1,12 @@
-﻿namespace UI
+﻿using System.Drawing;
+using System.Windows.Forms;
+
+namespace UI
 {
     partial class ucCategory
     {
-        /// <summary> 
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary> 
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,237 +18,209 @@
 
         #region Component Designer generated code
 
-        /// <summary> 
-        /// Required method for Designer support - do not modify 
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            label1 = new Label();
-            textBox1 = new TextBox();
-            richTextBox1 = new RichTextBox();
-            button1 = new Button();
-            dataGridView1 = new DataGridView();
-            panel1 = new Panel();
-            label2 = new Label();
-            label3 = new Label();
-            richTextBox2 = new RichTextBox();
-            button2 = new Button();
-            button3 = new Button();
-            button4 = new Button();
-            textBox2 = new TextBox();
-            label4 = new Label();
+            pnlMainCard = new Panel();
+            dgvCategories = new DataGridView();
             colCategoryCategoryID = new DataGridViewTextBoxColumn();
             colCategoryCatName = new DataGridViewTextBoxColumn();
             colCategoryDescription = new DataGridViewTextBoxColumn();
             colCategoryNotesRemarks = new DataGridViewTextBoxColumn();
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
-            panel1.SuspendLayout();
+            colCategoryStatus = new DataGridViewTextBoxColumn();
+            colEditAction = new DataGridViewButtonColumn();
+            btnAddCategory = new Button();
+            btnClear = new Button();
+            txtSearch = new TextBox();
+            lblSectionSub = new Label();
+            lblSectionTitle = new Label();
+            pnlMainCard.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvCategories).BeginInit();
             SuspendLayout();
             // 
-            // label1
+            // pnlMainCard
             // 
-            label1.AutoSize = true;
-            label1.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label1.Location = new Point(32, 41);
-            label1.Name = "label1";
-            label1.Size = new Size(163, 30);
-            label1.TabIndex = 0;
-            label1.Text = "Category Name:";
+            pnlMainCard.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            pnlMainCard.BackColor = Color.White;
+            pnlMainCard.Controls.Add(dgvCategories);
+            pnlMainCard.Controls.Add(btnAddCategory);
+            pnlMainCard.Controls.Add(btnClear);
+            pnlMainCard.Controls.Add(txtSearch);
+            pnlMainCard.Controls.Add(lblSectionSub);
+            pnlMainCard.Controls.Add(lblSectionTitle);
+            pnlMainCard.Location = new Point(26, 18);
+            pnlMainCard.Name = "pnlMainCard";
+            pnlMainCard.Size = new Size(1228, 682);
+            pnlMainCard.TabIndex = 0;
             // 
-            // textBox1
+            // dgvCategories
             // 
-            textBox1.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBox1.Location = new Point(32, 86);
-            textBox1.Name = "textBox1";
-            textBox1.Size = new Size(437, 35);
-            textBox1.TabIndex = 1;
-            // 
-            // richTextBox1
-            // 
-            richTextBox1.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            richTextBox1.Location = new Point(32, 216);
-            richTextBox1.Name = "richTextBox1";
-            richTextBox1.Size = new Size(437, 180);
-            richTextBox1.TabIndex = 2;
-            richTextBox1.Text = "";
-            // 
-            // button1
-            // 
-            button1.Font = new Font("Segoe UI", 12.2264156F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button1.Location = new Point(15, 713);
-            button1.Name = "button1";
-            button1.Size = new Size(104, 37);
-            button1.TabIndex = 3;
-            button1.Text = "Add New";
-            button1.UseVisualStyleBackColor = true;
-            // 
-            // dataGridView1
-            // 
-            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView1.Columns.AddRange(new DataGridViewColumn[] { colCategoryCategoryID, colCategoryCatName, colCategoryDescription, colCategoryNotesRemarks });
-            dataGridView1.Location = new Point(559, 95);
-            dataGridView1.Name = "dataGridView1";
-            dataGridView1.RowHeadersWidth = 45;
-            dataGridView1.Size = new Size(929, 704);
-            dataGridView1.TabIndex = 4;
-            // 
-            // panel1
-            // 
-            panel1.BackColor = SystemColors.ButtonHighlight;
-            panel1.Controls.Add(button4);
-            panel1.Controls.Add(button3);
-            panel1.Controls.Add(button2);
-            panel1.Controls.Add(richTextBox2);
-            panel1.Controls.Add(label3);
-            panel1.Controls.Add(button1);
-            panel1.Controls.Add(label2);
-            panel1.Controls.Add(label1);
-            panel1.Controls.Add(textBox1);
-            panel1.Controls.Add(richTextBox1);
-            panel1.Location = new Point(18, 17);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(505, 782);
-            panel1.TabIndex = 5;
-            // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label2.Location = new Point(32, 167);
-            label2.Name = "label2";
-            label2.Size = new Size(123, 30);
-            label2.TabIndex = 2;
-            label2.Text = "Description:";
-            // 
-            // label3
-            // 
-            label3.AutoSize = true;
-            label3.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label3.Location = new Point(32, 453);
-            label3.Name = "label3";
-            label3.Size = new Size(159, 30);
-            label3.TabIndex = 3;
-            label3.Text = "Notes\\Remarks:";
-            // 
-            // richTextBox2
-            // 
-            richTextBox2.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            richTextBox2.Location = new Point(32, 495);
-            richTextBox2.Name = "richTextBox2";
-            richTextBox2.Size = new Size(437, 180);
-            richTextBox2.TabIndex = 4;
-            richTextBox2.Text = "";
-            // 
-            // button2
-            // 
-            button2.Font = new Font("Segoe UI", 12.2264156F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button2.Location = new Point(385, 713);
-            button2.Name = "button2";
-            button2.Size = new Size(104, 37);
-            button2.TabIndex = 5;
-            button2.Text = "Clear";
-            button2.UseVisualStyleBackColor = true;
-            // 
-            // button3
-            // 
-            button3.Font = new Font("Segoe UI", 12.2264156F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button3.Location = new Point(143, 713);
-            button3.Name = "button3";
-            button3.Size = new Size(104, 37);
-            button3.TabIndex = 5;
-            button3.Text = "Update";
-            button3.UseVisualStyleBackColor = true;
-            // 
-            // button4
-            // 
-            button4.Font = new Font("Segoe UI", 12.2264156F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button4.Location = new Point(263, 713);
-            button4.Name = "button4";
-            button4.Size = new Size(104, 37);
-            button4.TabIndex = 6;
-            button4.Text = "Delete";
-            button4.UseVisualStyleBackColor = true;
-            // 
-            // textBox2
-            // 
-            textBox2.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBox2.Location = new Point(1215, 36);
-            textBox2.Name = "textBox2";
-            textBox2.Size = new Size(273, 35);
-            textBox2.TabIndex = 7;
-            // 
-            // label4
-            // 
-            label4.AutoSize = true;
-            label4.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label4.Location = new Point(1129, 41);
-            label4.Name = "label4";
-            label4.Size = new Size(80, 30);
-            label4.TabIndex = 7;
-            label4.Text = "Search:";
+            dgvCategories.AllowUserToAddRows = false;
+            dgvCategories.AllowUserToDeleteRows = false;
+            dgvCategories.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            dgvCategories.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvCategories.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvCategories.Columns.AddRange(new DataGridViewColumn[]
+            {
+                colCategoryCategoryID,
+                colCategoryCatName,
+                colCategoryDescription,
+                colCategoryNotesRemarks,
+                colCategoryStatus,
+                colEditAction
+            });
+            dgvCategories.Location = new Point(26, 118);
+            dgvCategories.MultiSelect = false;
+            dgvCategories.Name = "dgvCategories";
+            dgvCategories.ReadOnly = true;
+            dgvCategories.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvCategories.Size = new Size(1175, 542);
+            dgvCategories.TabIndex = 4;
             // 
             // colCategoryCategoryID
             // 
-            colCategoryCategoryID.HeaderText = "Category ID";
+            colCategoryCategoryID.DataPropertyName = "Id";
+            colCategoryCategoryID.FillWeight = 10F;
+            colCategoryCategoryID.HeaderText = "ID";
             colCategoryCategoryID.MinimumWidth = 6;
             colCategoryCategoryID.Name = "colCategoryCategoryID";
+            colCategoryCategoryID.ReadOnly = true;
             // 
             // colCategoryCatName
             // 
-            colCategoryCatName.HeaderText = "Category Name";
+            colCategoryCatName.DataPropertyName = "Name";
+            colCategoryCatName.FillWeight = 22F;
+            colCategoryCatName.HeaderText = "NAME";
             colCategoryCatName.MinimumWidth = 6;
             colCategoryCatName.Name = "colCategoryCatName";
+            colCategoryCatName.ReadOnly = true;
             // 
             // colCategoryDescription
             // 
-            colCategoryDescription.HeaderText = "Description";
+            colCategoryDescription.DataPropertyName = "Description";
+            colCategoryDescription.FillWeight = 30F;
+            colCategoryDescription.HeaderText = "DESCRIPTION";
             colCategoryDescription.MinimumWidth = 6;
             colCategoryDescription.Name = "colCategoryDescription";
+            colCategoryDescription.ReadOnly = true;
             // 
             // colCategoryNotesRemarks
             // 
-            colCategoryNotesRemarks.HeaderText = "Notes\\Remarks";
+            colCategoryNotesRemarks.DataPropertyName = "Notes";
+            colCategoryNotesRemarks.FillWeight = 16F;
+            colCategoryNotesRemarks.HeaderText = "NOTES / REMARKS";
             colCategoryNotesRemarks.MinimumWidth = 6;
             colCategoryNotesRemarks.Name = "colCategoryNotesRemarks";
+            colCategoryNotesRemarks.ReadOnly = true;
+            // 
+            // colCategoryStatus
+            // 
+            colCategoryStatus.DataPropertyName = "Status";
+            colCategoryStatus.FillWeight = 10F;
+            colCategoryStatus.HeaderText = "STATUS";
+            colCategoryStatus.MinimumWidth = 6;
+            colCategoryStatus.Name = "colCategoryStatus";
+            colCategoryStatus.ReadOnly = true;
+            // 
+            // colEditAction
+            // 
+            colEditAction.FillWeight = 12F;
+            colEditAction.HeaderText = "ACTIONS";
+            colEditAction.MinimumWidth = 6;
+            colEditAction.Name = "colEditAction";
+            colEditAction.ReadOnly = true;
+            colEditAction.Text = "Edit";
+            colEditAction.UseColumnTextForButtonValue = true;
+            // 
+            // btnAddCategory
+            // 
+            btnAddCategory.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnAddCategory.BackColor = Color.FromArgb(27, 36, 48);
+            btnAddCategory.FlatAppearance.BorderSize = 0;
+            btnAddCategory.FlatStyle = FlatStyle.Flat;
+            btnAddCategory.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnAddCategory.ForeColor = Color.White;
+            btnAddCategory.Location = new Point(1031, 49);
+            btnAddCategory.Name = "btnAddCategory";
+            btnAddCategory.Size = new Size(170, 36);
+            btnAddCategory.TabIndex = 3;
+            btnAddCategory.Text = "+ Add Category";
+            btnAddCategory.UseVisualStyleBackColor = false;
+            // 
+            // btnClear
+            // 
+            btnClear.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnClear.BackColor = Color.White;
+            btnClear.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+            btnClear.FlatStyle = FlatStyle.Flat;
+            btnClear.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnClear.ForeColor = Color.FromArgb(17, 24, 39);
+            btnClear.Location = new Point(808, 59);
+            btnClear.Name = "btnClear";
+            btnClear.Size = new Size(105, 30);
+            btnClear.TabIndex = 2;
+            btnClear.Text = "Clear Search";
+            btnClear.UseVisualStyleBackColor = false;
+            // 
+            // txtSearch
+            // 
+            txtSearch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            txtSearch.Font = new Font("Segoe UI", 9.5F);
+            txtSearch.Location = new Point(533, 59);
+            txtSearch.Name = "txtSearch";
+            txtSearch.Size = new Size(256, 26);
+            txtSearch.TabIndex = 1;
+            // 
+            // lblSectionSub
+            // 
+            lblSectionSub.AutoSize = true;
+            lblSectionSub.Font = new Font("Segoe UI", 9F);
+            lblSectionSub.ForeColor = Color.FromArgb(100, 116, 139);
+            lblSectionSub.Location = new Point(26, 53);
+            lblSectionSub.MaximumSize = new Size(707, 0);
+            lblSectionSub.Name = "lblSectionSub";
+            lblSectionSub.Size = new Size(336, 19);
+            lblSectionSub.TabIndex = 1;
+            lblSectionSub.Text = "Manage product categories synced with the database";
+            // 
+            // lblSectionTitle
+            // 
+            lblSectionTitle.AutoSize = true;
+            lblSectionTitle.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            lblSectionTitle.ForeColor = Color.FromArgb(17, 24, 39);
+            lblSectionTitle.Location = new Point(26, 22);
+            lblSectionTitle.Name = "lblSectionTitle";
+            lblSectionTitle.Size = new Size(192, 28);
+            lblSectionTitle.TabIndex = 0;
+            lblSectionTitle.Text = "Category Database";
             // 
             // ucCategory
             // 
-            AutoScaleDimensions = new SizeF(7F, 17F);
-            AutoScaleMode = AutoScaleMode.Font;
-            Controls.Add(label4);
-            Controls.Add(textBox2);
-            Controls.Add(panel1);
-            Controls.Add(dataGridView1);
+            AutoScaleDimensions = new SizeF(106F, 106F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = Color.FromArgb(244, 246, 249);
+            Controls.Add(pnlMainCard);
             Name = "ucCategory";
-            Size = new Size(1518, 816);
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
-            panel1.ResumeLayout(false);
-            panel1.PerformLayout();
+            Size = new Size(1281, 718);
+            pnlMainCard.ResumeLayout(false);
+            pnlMainCard.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvCategories).EndInit();
             ResumeLayout(false);
-            PerformLayout();
         }
 
         #endregion
 
-        private Label label1;
-        private TextBox textBox1;
-        private RichTextBox richTextBox1;
-        private Button button1;
-        private DataGridView dataGridView1;
-        private Panel panel1;
-        private RichTextBox richTextBox2;
-        private Label label3;
-        private Label label2;
+        private System.Windows.Forms.Panel pnlMainCard;
+        private System.Windows.Forms.Label lblSectionTitle;
+        private System.Windows.Forms.Label lblSectionSub;
+        private System.Windows.Forms.TextBox txtSearch;
+        private System.Windows.Forms.Button btnClear;
+        private System.Windows.Forms.Button btnAddCategory;
+        private System.Windows.Forms.DataGridView dgvCategories;
         private DataGridViewTextBoxColumn colCategoryCategoryID;
         private DataGridViewTextBoxColumn colCategoryCatName;
         private DataGridViewTextBoxColumn colCategoryDescription;
         private DataGridViewTextBoxColumn colCategoryNotesRemarks;
-        private Button button4;
-        private Button button3;
-        private Button button2;
-        private TextBox textBox2;
-        private Label label4;
+        private DataGridViewTextBoxColumn colCategoryStatus;
+        private DataGridViewButtonColumn colEditAction;
     }
 }

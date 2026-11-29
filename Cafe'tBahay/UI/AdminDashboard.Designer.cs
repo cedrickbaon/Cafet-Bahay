@@ -45,6 +45,7 @@
             btnInventoryandSales = new Button();
             btnLogout = new Button();
             pnlSidebar = new Panel();
+            btnDashboard = new Button();
             btnSalesReport = new Button();
             pnlHeader.SuspendLayout();
             pnlSidebar.SuspendLayout();
@@ -58,9 +59,9 @@
             pnlHeader.Controls.Add(lblHeaderSubtitle);
             pnlHeader.Controls.Add(lblPageTitle);
             pnlHeader.Dock = DockStyle.Top;
-            pnlHeader.Location = new Point(210, 0);
+            pnlHeader.Location = new Point(219, 0);
             pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new Size(1343, 75);
+            pnlHeader.Size = new Size(1334, 75);
             pnlHeader.TabIndex = 1;
             // 
             // lblDateTime
@@ -69,7 +70,7 @@
             lblDateTime.AutoSize = true;
             lblDateTime.Font = new Font("Segoe UI", 7.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             lblDateTime.ForeColor = Color.FromArgb(100, 116, 139);
-            lblDateTime.Location = new Point(1183, 51);
+            lblDateTime.Location = new Point(1174, 51);
             lblDateTime.Name = "lblDateTime";
             lblDateTime.Size = new Size(160, 15);
             lblDateTime.TabIndex = 3;
@@ -81,7 +82,7 @@
             lblAdminName.AutoSize = true;
             lblAdminName.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblAdminName.ForeColor = Color.FromArgb(31, 41, 55);
-            lblAdminName.Location = new Point(1215, 19);
+            lblAdminName.Location = new Point(1206, 19);
             lblAdminName.Name = "lblAdminName";
             lblAdminName.Size = new Size(116, 21);
             lblAdminName.TabIndex = 2;
@@ -113,9 +114,9 @@
             // 
             pnlContent.BackColor = Color.FromArgb(245, 247, 250);
             pnlContent.Dock = DockStyle.Fill;
-            pnlContent.Location = new Point(210, 75);
+            pnlContent.Location = new Point(219, 75);
             pnlContent.Name = "pnlContent";
-            pnlContent.Size = new Size(1343, 718);
+            pnlContent.Size = new Size(1334, 835);
             pnlContent.TabIndex = 2;
             // 
             // label1
@@ -130,11 +131,11 @@
             // lblBrand
             // 
             lblBrand.AutoSize = true;
-            lblBrand.Font = new Font("Segoe UI Light", 16.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            lblBrand.Font = new Font("Segoe UI Light", 20.2F);
             lblBrand.ForeColor = Color.White;
-            lblBrand.Location = new Point(22, 0);
+            lblBrand.Location = new Point(14, 75);
             lblBrand.Name = "lblBrand";
-            lblBrand.Size = new Size(160, 32);
+            lblBrand.Size = new Size(201, 41);
             lblBrand.TabIndex = 1;
             lblBrand.Text = "CAFE'T BAHAY";
             // 
@@ -143,7 +144,7 @@
             lblSubtitle.AutoSize = true;
             lblSubtitle.Font = new Font("Segoe UI", 7.8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             lblSubtitle.ForeColor = Color.Silver;
-            lblSubtitle.Location = new Point(25, 41);
+            lblSubtitle.Location = new Point(31, 116);
             lblSubtitle.Name = "lblSubtitle";
             lblSubtitle.Size = new Size(158, 15);
             lblSubtitle.TabIndex = 2;
@@ -155,7 +156,7 @@
             btnSupplier.FlatStyle = FlatStyle.Flat;
             btnSupplier.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnSupplier.ForeColor = Color.White;
-            btnSupplier.Location = new Point(12, 249);
+            btnSupplier.Location = new Point(16, 318);
             btnSupplier.Name = "btnSupplier";
             btnSupplier.Size = new Size(184, 48);
             btnSupplier.TabIndex = 4;
@@ -168,7 +169,7 @@
             btnCategory.FlatStyle = FlatStyle.Flat;
             btnCategory.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnCategory.ForeColor = Color.White;
-            btnCategory.Location = new Point(12, 184);
+            btnCategory.Location = new Point(16, 246);
             btnCategory.Name = "btnCategory";
             btnCategory.Size = new Size(184, 48);
             btnCategory.TabIndex = 5;
@@ -181,11 +182,11 @@
             btnUserRole.FlatStyle = FlatStyle.Flat;
             btnUserRole.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnUserRole.ForeColor = Color.White;
-            btnUserRole.Location = new Point(12, 117);
+            btnUserRole.Location = new Point(16, 677);
             btnUserRole.Name = "btnUserRole";
             btnUserRole.Size = new Size(184, 48);
             btnUserRole.TabIndex = 6;
-            btnUserRole.Text = "User Role Management";
+            btnUserRole.Text = "User Management";
             btnUserRole.UseVisualStyleBackColor = true;
             btnUserRole.Click += btnUserRole_Click;
             // 
@@ -194,7 +195,7 @@
             btnProductMaintenance.FlatStyle = FlatStyle.Flat;
             btnProductMaintenance.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnProductMaintenance.ForeColor = Color.White;
-            btnProductMaintenance.Location = new Point(12, 312);
+            btnProductMaintenance.Location = new Point(16, 390);
             btnProductMaintenance.Name = "btnProductMaintenance";
             btnProductMaintenance.Size = new Size(184, 48);
             btnProductMaintenance.TabIndex = 7;
@@ -207,7 +208,7 @@
             btnProductSearch.FlatStyle = FlatStyle.Flat;
             btnProductSearch.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnProductSearch.ForeColor = Color.White;
-            btnProductSearch.Location = new Point(12, 383);
+            btnProductSearch.Location = new Point(16, 462);
             btnProductSearch.Name = "btnProductSearch";
             btnProductSearch.Size = new Size(184, 48);
             btnProductSearch.TabIndex = 8;
@@ -220,7 +221,7 @@
             btnInventoryandSales.FlatStyle = FlatStyle.Flat;
             btnInventoryandSales.Font = new Font("Segoe UI", 10.18868F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnInventoryandSales.ForeColor = Color.White;
-            btnInventoryandSales.Location = new Point(12, 451);
+            btnInventoryandSales.Location = new Point(16, 534);
             btnInventoryandSales.Name = "btnInventoryandSales";
             btnInventoryandSales.Size = new Size(184, 48);
             btnInventoryandSales.TabIndex = 9;
@@ -233,7 +234,7 @@
             btnLogout.BackColor = Color.FromArgb(127, 29, 29);
             btnLogout.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnLogout.ForeColor = Color.White;
-            btnLogout.Location = new Point(12, 595);
+            btnLogout.Location = new Point(16, 781);
             btnLogout.Name = "btnLogout";
             btnLogout.Size = new Size(184, 52);
             btnLogout.TabIndex = 10;
@@ -244,6 +245,7 @@
             // pnlSidebar
             // 
             pnlSidebar.BackColor = Color.FromArgb(31, 41, 55);
+            pnlSidebar.Controls.Add(btnDashboard);
             pnlSidebar.Controls.Add(btnSalesReport);
             pnlSidebar.Controls.Add(btnLogout);
             pnlSidebar.Controls.Add(btnInventoryandSales);
@@ -258,15 +260,27 @@
             pnlSidebar.Dock = DockStyle.Left;
             pnlSidebar.Location = new Point(0, 0);
             pnlSidebar.Name = "pnlSidebar";
-            pnlSidebar.Size = new Size(210, 793);
+            pnlSidebar.Size = new Size(219, 910);
             pnlSidebar.TabIndex = 0;
+            // 
+            // btnDashboard
+            // 
+            btnDashboard.FlatStyle = FlatStyle.Flat;
+            btnDashboard.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnDashboard.ForeColor = Color.White;
+            btnDashboard.Location = new Point(14, 169);
+            btnDashboard.Name = "btnDashboard";
+            btnDashboard.Size = new Size(184, 48);
+            btnDashboard.TabIndex = 12;
+            btnDashboard.Text = "Dashboard";
+            btnDashboard.UseVisualStyleBackColor = true;
             // 
             // btnSalesReport
             // 
             btnSalesReport.FlatStyle = FlatStyle.Flat;
             btnSalesReport.Font = new Font("Segoe UI", 10.18868F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnSalesReport.ForeColor = Color.White;
-            btnSalesReport.Location = new Point(12, 521);
+            btnSalesReport.Location = new Point(16, 605);
             btnSalesReport.Name = "btnSalesReport";
             btnSalesReport.Size = new Size(184, 48);
             btnSalesReport.TabIndex = 11;
@@ -279,7 +293,7 @@
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.WhiteSmoke;
-            ClientSize = new Size(1553, 793);
+            ClientSize = new Size(1553, 910);
             Controls.Add(pnlContent);
             Controls.Add(pnlHeader);
             Controls.Add(pnlSidebar);
@@ -314,6 +328,7 @@
         private System.Windows.Forms.Button btnLogout;
         private System.Windows.Forms.Panel pnlSidebar;
         private Button btnSalesReport;
+        private Button btnDashboard;
     }
 }
 

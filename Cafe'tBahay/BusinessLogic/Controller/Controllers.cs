@@ -164,6 +164,24 @@ namespace BusinessLogic.Controller
             repository.ChangeRole(userId, role);
         }
 
+        public void SetStatus(int userId, string status)
+        {
+            Validation.Id(userId);
+            Validation.Status(status);
+
+            repository.SetStatus(userId, status);
+        }
+
+        public void Deactivate(int userId)
+        {
+            SetStatus(userId, "Inactive");
+        }
+
+        public void Activate(int userId)
+        {
+            SetStatus(userId, "Active");
+        }
+
         public void Delete(int userId)
         {
             Validation.Id(userId);

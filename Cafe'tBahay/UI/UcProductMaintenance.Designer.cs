@@ -1,16 +1,13 @@
-﻿namespace UI
+﻿using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace UI
 {
-    partial class UcProductMaintenance
+    public partial class UcProductMaintenance : UserControl
     {
-        /// <summary> 
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary> 
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,326 +19,258 @@
 
         #region Component Designer generated code
 
-        /// <summary> 
-        /// Required method for Designer support - do not modify 
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            panel1 = new Panel();
-            cmbProductMaintenanceSupplierID = new ComboBox();
-            cmbProductMaintenanceProductStatus = new ComboBox();
-            label8 = new Label();
-            cmbProductMaintenanceCategotyID = new ComboBox();
-            label7 = new Label();
-            txtProductMaintenanceStockQuantity = new TextBox();
-            label6 = new Label();
-            txtProductMaintenancePrice = new TextBox();
-            label5 = new Label();
-            label4 = new Label();
-            txtProductMaintenanceProductName = new TextBox();
-            label3 = new Label();
-            txtProductMaintenanceProductID = new TextBox();
-            label2 = new Label();
-            label1 = new Label();
-            dataGridView1 = new DataGridView();
-            button1 = new Button();
-            button2 = new Button();
-            colProductID = new DataGridViewTextBoxColumn();
+            pnlMainCard = new Panel();
+            lblTitle = new Label();
+            lblSubtitle = new Label();
+            txtSearch = new TextBox();
+            btnClearSearch = new Button();
+            btnAddProduct = new Button();
+            dtgProducts = new DataGridView();
+            colProductId = new DataGridViewTextBoxColumn();
             colProductName = new DataGridViewTextBoxColumn();
-            colCategoryID = new DataGridViewTextBoxColumn();
-            colSupplierID = new DataGridViewTextBoxColumn();
+            colCategory = new DataGridViewTextBoxColumn();
+            colSupplier = new DataGridViewTextBoxColumn();
+            colSize = new DataGridViewTextBoxColumn();
+            colUnit = new DataGridViewTextBoxColumn();
+            colPackSize = new DataGridViewTextBoxColumn();
             colPrice = new DataGridViewTextBoxColumn();
-            colStockQuantity = new DataGridViewTextBoxColumn();
-            colProductStatus = new DataGridViewTextBoxColumn();
-            panel1.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
+            colStock = new DataGridViewTextBoxColumn();
+            colReorder = new DataGridViewTextBoxColumn();
+            colStatus = new DataGridViewTextBoxColumn();
+            colEditAction = new DataGridViewButtonColumn();
+
+            pnlMainCard.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dtgProducts).BeginInit();
             SuspendLayout();
+
             // 
-            // panel1
+            // pnlMainCard
             // 
-            panel1.BackColor = SystemColors.ButtonFace;
-            panel1.Controls.Add(button2);
-            panel1.Controls.Add(button1);
-            panel1.Controls.Add(cmbProductMaintenanceSupplierID);
-            panel1.Controls.Add(cmbProductMaintenanceProductStatus);
-            panel1.Controls.Add(label8);
-            panel1.Controls.Add(cmbProductMaintenanceCategotyID);
-            panel1.Controls.Add(label7);
-            panel1.Controls.Add(txtProductMaintenanceStockQuantity);
-            panel1.Controls.Add(label6);
-            panel1.Controls.Add(txtProductMaintenancePrice);
-            panel1.Controls.Add(label5);
-            panel1.Controls.Add(label4);
-            panel1.Controls.Add(txtProductMaintenanceProductName);
-            panel1.Controls.Add(label3);
-            panel1.Controls.Add(txtProductMaintenanceProductID);
-            panel1.Controls.Add(label2);
-            panel1.Controls.Add(label1);
-            panel1.Location = new Point(0, 0);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(346, 822);
-            panel1.TabIndex = 0;
+            pnlMainCard.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            pnlMainCard.BackColor = Color.White;
+            pnlMainCard.Controls.Add(dtgProducts);
+            pnlMainCard.Controls.Add(btnAddProduct);
+            pnlMainCard.Controls.Add(btnClearSearch);
+            pnlMainCard.Controls.Add(txtSearch);
+            pnlMainCard.Controls.Add(lblSubtitle);
+            pnlMainCard.Controls.Add(lblTitle);
+            pnlMainCard.Location = new Point(24, 20);
+            pnlMainCard.Name = "pnlMainCard";
+            pnlMainCard.Size = new Size(1352, 760);
+            pnlMainCard.TabIndex = 0;
+
             // 
-            // cmbProductMaintenanceSupplierID
+            // lblTitle
             // 
-            cmbProductMaintenanceSupplierID.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbProductMaintenanceSupplierID.FormattingEnabled = true;
-            cmbProductMaintenanceSupplierID.Location = new Point(28, 392);
-            cmbProductMaintenanceSupplierID.Name = "cmbProductMaintenanceSupplierID";
-            cmbProductMaintenanceSupplierID.Size = new Size(290, 38);
-            cmbProductMaintenanceSupplierID.TabIndex = 15;
+            lblTitle.AutoSize = true;
+            lblTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold, GraphicsUnit.Point);
+            lblTitle.ForeColor = Color.FromArgb(17, 24, 39);
+            lblTitle.Location = new Point(20, 18);
+            lblTitle.Name = "lblTitle";
+            lblTitle.Size = new Size(232, 30);
+            lblTitle.TabIndex = 0;
+            lblTitle.Text = "Product Maintenance";
+
             // 
-            // cmbProductMaintenanceProductStatus
+            // lblSubtitle
             // 
-            cmbProductMaintenanceProductStatus.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbProductMaintenanceProductStatus.FormattingEnabled = true;
-            cmbProductMaintenanceProductStatus.Location = new Point(26, 659);
-            cmbProductMaintenanceProductStatus.Name = "cmbProductMaintenanceProductStatus";
-            cmbProductMaintenanceProductStatus.Size = new Size(290, 38);
-            cmbProductMaintenanceProductStatus.TabIndex = 14;
+            lblSubtitle.AutoSize = true;
+            lblSubtitle.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            lblSubtitle.ForeColor = Color.FromArgb(100, 116, 139);
+            lblSubtitle.Location = new Point(22, 50);
+            lblSubtitle.Name = "lblSubtitle";
+            lblSubtitle.Size = new Size(495, 17);
+            lblSubtitle.TabIndex = 1;
+            lblSubtitle.Text = "Each size/variant is its own row (e.g., Paper Cup 12oz and Paper Cup 16oz). Decimals supported for kg/L stock.";
+
             // 
-            // label8
+            // txtSearch
             // 
-            label8.AutoSize = true;
-            label8.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label8.Location = new Point(26, 626);
-            label8.Name = "label8";
-            label8.Size = new Size(152, 30);
-            label8.TabIndex = 13;
-            label8.Text = "Product Status:";
+            txtSearch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            txtSearch.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            txtSearch.Location = new Point(845, 24);
+            txtSearch.Name = "txtSearch";
+            txtSearch.PlaceholderText = "Search product, size, unit, status...";
+            txtSearch.Size = new Size(255, 24);
+            txtSearch.TabIndex = 2;
+
             // 
-            // cmbProductMaintenanceCategotyID
+            // btnClearSearch
             // 
-            cmbProductMaintenanceCategotyID.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbProductMaintenanceCategotyID.FormattingEnabled = true;
-            cmbProductMaintenanceCategotyID.Location = new Point(26, 293);
-            cmbProductMaintenanceCategotyID.Name = "cmbProductMaintenanceCategotyID";
-            cmbProductMaintenanceCategotyID.Size = new Size(290, 38);
-            cmbProductMaintenanceCategotyID.TabIndex = 12;
+            btnClearSearch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnClearSearch.BackColor = Color.White;
+            btnClearSearch.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
+            btnClearSearch.FlatStyle = FlatStyle.Flat;
+            btnClearSearch.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            btnClearSearch.ForeColor = Color.FromArgb(31, 41, 55);
+            btnClearSearch.Location = new Point(1108, 22);
+            btnClearSearch.Name = "btnClearSearch";
+            btnClearSearch.Size = new Size(76, 28);
+            btnClearSearch.TabIndex = 3;
+            btnClearSearch.Text = "Clear";
+            btnClearSearch.UseVisualStyleBackColor = false;
+
             // 
-            // label7
+            // btnAddProduct
             // 
-            label7.AutoSize = true;
-            label7.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label7.Location = new Point(26, 260);
-            label7.Name = "label7";
-            label7.Size = new Size(128, 30);
-            label7.TabIndex = 11;
-            label7.Text = "Category ID:";
+            btnAddProduct.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnAddProduct.BackColor = Color.FromArgb(20, 28, 43);
+            btnAddProduct.FlatAppearance.BorderSize = 0;
+            btnAddProduct.FlatStyle = FlatStyle.Flat;
+            btnAddProduct.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point);
+            btnAddProduct.ForeColor = Color.White;
+            btnAddProduct.Location = new Point(1192, 22);
+            btnAddProduct.Name = "btnAddProduct";
+            btnAddProduct.Size = new Size(140, 28);
+            btnAddProduct.TabIndex = 4;
+            btnAddProduct.Text = "+ Add Product";
+            btnAddProduct.UseVisualStyleBackColor = false;
+
             // 
-            // txtProductMaintenanceStockQuantity
+            // dtgProducts
             // 
-            txtProductMaintenanceStockQuantity.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtProductMaintenanceStockQuantity.Location = new Point(26, 565);
-            txtProductMaintenanceStockQuantity.Name = "txtProductMaintenanceStockQuantity";
-            txtProductMaintenanceStockQuantity.Size = new Size(290, 35);
-            txtProductMaintenanceStockQuantity.TabIndex = 10;
-            // 
-            // label6
-            // 
-            label6.AutoSize = true;
-            label6.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label6.Location = new Point(26, 532);
-            label6.Name = "label6";
-            label6.Size = new Size(153, 30);
-            label6.TabIndex = 9;
-            label6.Text = "Stock Quantity:";
-            // 
-            // txtProductMaintenancePrice
-            // 
-            txtProductMaintenancePrice.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtProductMaintenancePrice.Location = new Point(26, 472);
-            txtProductMaintenancePrice.Name = "txtProductMaintenancePrice";
-            txtProductMaintenancePrice.Size = new Size(290, 35);
-            txtProductMaintenancePrice.TabIndex = 8;
-            // 
-            // label5
-            // 
-            label5.AutoSize = true;
-            label5.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label5.Location = new Point(26, 439);
-            label5.Name = "label5";
-            label5.Size = new Size(63, 30);
-            label5.TabIndex = 7;
-            label5.Text = "Price:";
-            // 
-            // label4
-            // 
-            label4.AutoSize = true;
-            label4.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label4.Location = new Point(26, 355);
-            label4.Name = "label4";
-            label4.Size = new Size(120, 30);
-            label4.TabIndex = 5;
-            label4.Text = "Supplier ID:";
-            // 
-            // txtProductMaintenanceProductName
-            // 
-            txtProductMaintenanceProductName.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtProductMaintenanceProductName.Location = new Point(26, 204);
-            txtProductMaintenanceProductName.Name = "txtProductMaintenanceProductName";
-            txtProductMaintenanceProductName.Size = new Size(290, 35);
-            txtProductMaintenanceProductName.TabIndex = 4;
-            // 
-            // label3
-            // 
-            label3.AutoSize = true;
-            label3.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label3.Location = new Point(26, 171);
-            label3.Name = "label3";
-            label3.Size = new Size(152, 30);
-            label3.TabIndex = 3;
-            label3.Text = "Product Name:";
-            // 
-            // txtProductMaintenanceProductID
-            // 
-            txtProductMaintenanceProductID.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtProductMaintenanceProductID.Location = new Point(26, 119);
-            txtProductMaintenanceProductID.Name = "txtProductMaintenanceProductID";
-            txtProductMaintenanceProductID.Size = new Size(290, 35);
-            txtProductMaintenanceProductID.TabIndex = 2;
-            // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label2.Location = new Point(26, 86);
-            label2.Name = "label2";
-            label2.Size = new Size(117, 30);
-            label2.TabIndex = 1;
-            label2.Text = "Product ID:";
-            // 
-            // label1
-            // 
-            label1.AutoSize = true;
-            label1.Font = new Font("Segoe UI", 27.8490562F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label1.Location = new Point(26, 17);
-            label1.Name = "label1";
-            label1.Size = new Size(290, 55);
-            label1.TabIndex = 0;
-            label1.Text = "Product Entry";
-            // 
-            // dataGridView1
-            // 
-            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView1.Columns.AddRange(new DataGridViewColumn[] { colProductID, colProductName, colCategoryID, colSupplierID, colPrice, colStockQuantity, colProductStatus });
-            dataGridView1.Location = new Point(366, 17);
-            dataGridView1.Name = "dataGridView1";
-            dataGridView1.RowHeadersWidth = 45;
-            dataGridView1.Size = new Size(1194, 787);
-            dataGridView1.TabIndex = 1;
-            // 
-            // button1
-            // 
-            button1.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button1.Location = new Point(12, 714);
-            button1.Name = "button1";
-            button1.Size = new Size(142, 38);
-            button1.TabIndex = 2;
-            button1.Text = "Save";
-            button1.UseVisualStyleBackColor = true;
-            // 
-            // button2
-            // 
-            button2.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button2.Location = new Point(192, 714);
-            button2.Name = "button2";
-            button2.Size = new Size(142, 38);
-            button2.TabIndex = 16;
-            button2.Text = "Update";
-            button2.UseVisualStyleBackColor = true;
-            // 
-            // colProductID
-            // 
-            colProductID.HeaderText = "Product ID";
-            colProductID.MinimumWidth = 6;
-            colProductID.Name = "colProductID";
-            colProductID.ReadOnly = true;
-            // 
-            // colProductName
-            // 
-            colProductName.HeaderText = "Product Name";
-            colProductName.MinimumWidth = 6;
+            dtgProducts.AllowUserToAddRows = false;
+            dtgProducts.AllowUserToDeleteRows = false;
+            dtgProducts.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            dtgProducts.AutoGenerateColumns = false;
+            dtgProducts.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dtgProducts.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dtgProducts.Columns.AddRange(new DataGridViewColumn[]
+            {
+                colProductId,
+                colProductName,
+                colCategory,
+                colSupplier,
+                colSize,
+                colUnit,
+                colPackSize,
+                colPrice,
+                colStock,
+                colReorder,
+                colStatus,
+                colEditAction
+            });
+            dtgProducts.Location = new Point(20, 86);
+            dtgProducts.MultiSelect = false;
+            dtgProducts.Name = "dtgProducts";
+            dtgProducts.ReadOnly = true;
+            dtgProducts.RowHeadersVisible = false;
+            dtgProducts.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dtgProducts.Size = new Size(1310, 654);
+            dtgProducts.TabIndex = 5;
+
+            colProductId.DataPropertyName = "Id";
+            colProductId.FillWeight = 55F;
+            colProductId.HeaderText = "ID";
+            colProductId.Name = "colProductId";
+            colProductId.ReadOnly = true;
+
+            colProductName.DataPropertyName = "Name";
+            colProductName.FillWeight = 150F;
+            colProductName.HeaderText = "Name";
             colProductName.Name = "colProductName";
-            // 
-            // colCategoryID
-            // 
-            colCategoryID.HeaderText = "Category ID";
-            colCategoryID.MinimumWidth = 6;
-            colCategoryID.Name = "colCategoryID";
-            // 
-            // colSupplierID
-            // 
-            colSupplierID.HeaderText = "Supplier ID";
-            colSupplierID.MinimumWidth = 6;
-            colSupplierID.Name = "colSupplierID";
-            // 
-            // colPrice
-            // 
-            colPrice.HeaderText = "Price";
-            colPrice.MinimumWidth = 6;
+            colProductName.ReadOnly = true;
+
+            colCategory.DataPropertyName = "CategoryName";
+            colCategory.FillWeight = 120F;
+            colCategory.HeaderText = "Category";
+            colCategory.Name = "colCategory";
+            colCategory.ReadOnly = true;
+
+            colSupplier.DataPropertyName = "SupplierName";
+            colSupplier.FillWeight = 140F;
+            colSupplier.HeaderText = "Supplier";
+            colSupplier.Name = "colSupplier";
+            colSupplier.ReadOnly = true;
+
+            colSize.DataPropertyName = "Size";
+            colSize.FillWeight = 85F;
+            colSize.HeaderText = "Size";
+            colSize.Name = "colSize";
+            colSize.ReadOnly = true;
+
+            colUnit.DataPropertyName = "Unit";
+            colUnit.FillWeight = 70F;
+            colUnit.HeaderText = "Unit";
+            colUnit.Name = "colUnit";
+            colUnit.ReadOnly = true;
+
+            colPackSize.DataPropertyName = "PackSize";
+            colPackSize.FillWeight = 120F;
+            colPackSize.HeaderText = "Pack Size";
+            colPackSize.Name = "colPackSize";
+            colPackSize.ReadOnly = true;
+
+            colPrice.DataPropertyName = "Price";
+            colPrice.DefaultCellStyle = new DataGridViewCellStyle { Format = "₱#,##0.00" };
+            colPrice.FillWeight = 95F;
+            colPrice.HeaderText = "Price (₱)";
             colPrice.Name = "colPrice";
-            // 
-            // colStockQuantity
-            // 
-            colStockQuantity.HeaderText = "Stock Quantity";
-            colStockQuantity.MinimumWidth = 6;
-            colStockQuantity.Name = "colStockQuantity";
-            // 
-            // colProductStatus
-            // 
-            colProductStatus.HeaderText = "Product Status";
-            colProductStatus.MinimumWidth = 6;
-            colProductStatus.Name = "colProductStatus";
+            colPrice.ReadOnly = true;
+
+            colStock.DataPropertyName = "StockQuantity";
+            colStock.FillWeight = 90F;
+            colStock.HeaderText = "Stock";
+            colStock.Name = "colStock";
+            colStock.ReadOnly = true;
+
+            colReorder.DataPropertyName = "ReorderLevel";
+            colReorder.FillWeight = 90F;
+            colReorder.HeaderText = "Reorder";
+            colReorder.Name = "colReorder";
+            colReorder.ReadOnly = true;
+
+            colStatus.DataPropertyName = "Status";
+            colStatus.FillWeight = 80F;
+            colStatus.HeaderText = "Status";
+            colStatus.Name = "colStatus";
+            colStatus.ReadOnly = true;
+
+            colEditAction.FillWeight = 70F;
+            colEditAction.HeaderText = "Edit";
+            colEditAction.Name = "colEditAction";
+            colEditAction.ReadOnly = true;
+            colEditAction.Text = "Edit";
+            colEditAction.UseColumnTextForButtonValue = true;
+
             // 
             // UcProductMaintenance
             // 
-            AutoScaleDimensions = new SizeF(7F, 17F);
+            AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            Controls.Add(dataGridView1);
-            Controls.Add(panel1);
+            BackColor = Color.FromArgb(241, 245, 249);
+            Controls.Add(pnlMainCard);
             Name = "UcProductMaintenance";
-            Size = new Size(1596, 822);
-            panel1.ResumeLayout(false);
-            panel1.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
+            Size = new Size(1400, 800);
+
+            pnlMainCard.ResumeLayout(false);
+            pnlMainCard.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)dtgProducts).EndInit();
             ResumeLayout(false);
         }
 
         #endregion
 
-        private Panel panel1;
-        private TextBox textBox1;
-        private Label label2;
-        private Label label1;
-        private ComboBox cmbProductMaintenanceSupplierID;
-        private Label label7;
-        private TextBox textBox5;
-        private Label label6;
-        private TextBox textBox4;
-        private Label label5;
-        private TextBox textBox3;
-        private Label label4;
-        private TextBox txtProductMaintenanceProductName;
-        private Label label3;
-        private ComboBox cmbProductMaintenanceProductStatus;
-        private Label label8;
-        private ComboBox cmbProductMaintenanceCategotyID;
-        private TextBox txtProductMaintenanceProductID;
-        private TextBox txtProductMaintenancePrice;
-        private TextBox txtProductMaintenanceStockQuantity;
-        private Label label9;
-        private DataGridView dataGridView1;
-        private Button button1;
-        private Button button2;
-        private DataGridViewTextBoxColumn colProductID;
+        private Panel pnlMainCard;
+        private Label lblTitle;
+        private Label lblSubtitle;
+        private TextBox txtSearch;
+        private Button btnClearSearch;
+        private Button btnAddProduct;
+        private DataGridView dtgProducts;
+        private DataGridViewTextBoxColumn colProductId;
         private DataGridViewTextBoxColumn colProductName;
-        private DataGridViewTextBoxColumn colCategoryID;
-        private DataGridViewTextBoxColumn colSupplierID;
+        private DataGridViewTextBoxColumn colCategory;
+        private DataGridViewTextBoxColumn colSupplier;
+        private DataGridViewTextBoxColumn colSize;
+        private DataGridViewTextBoxColumn colUnit;
+        private DataGridViewTextBoxColumn colPackSize;
         private DataGridViewTextBoxColumn colPrice;
-        private DataGridViewTextBoxColumn colStockQuantity;
-        private DataGridViewTextBoxColumn colProductStatus;
+        private DataGridViewTextBoxColumn colStock;
+        private DataGridViewTextBoxColumn colReorder;
+        private DataGridViewTextBoxColumn colStatus;
+        private DataGridViewButtonColumn colEditAction;
     }
 }

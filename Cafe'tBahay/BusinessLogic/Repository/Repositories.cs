@@ -1,5 +1,8 @@
 using Model;
+using System;
 using System.Data;
+using System.Linq;
+using System.Collections.Generic;
 
 namespace BusinessLogic.Repository
 {
@@ -30,6 +33,7 @@ namespace BusinessLogic.Repository
                         Username,
                         [Password],
                         Role,
+                        ISNULL([Status], 'Active') AS Status,
                         IsLocked,
                         FailedAttempts
                       FROM dbo.tblUser WITH (UPDLOCK, HOLDLOCK)
@@ -53,6 +57,17 @@ namespace BusinessLogic.Repository
                         "Account locked. Contact an Admin.");
                 }
 
+                string status = table.Columns.Contains("Status") && !row.IsNull("Status")
+                    ? Convert.ToString(row["Status"])
+                    : "Active";
+
+                if (string.Equals(status, "Inactive", StringComparison.OrdinalIgnoreCase))
+                {
+                    transaction.Commit();
+                    throw new UnauthorizedAccessException(
+                        "Account is inactive. Contact an Admin.");
+                }
+
                 string role = Convert.ToString(row["Role"]);
 
                 if (role != "Admin" && role != "Cashier")
@@ -62,7 +77,6 @@ namespace BusinessLogic.Repository
                         "Invalid saved role.");
                 }
 
-                
                 string storedPassword = row.IsNull("Password") ? string.Empty : Convert.ToString(row["Password"]);
                 bool validPassword = (password == storedPassword);
 
@@ -123,10 +137,60 @@ namespace BusinessLogic.Repository
                         UserID AS Id,
                         Username,
                         Role,
+                        ISNULL([Status], 'Active') AS Status,
                         IsLocked,
                         FailedAttempts
                       FROM dbo.tblUser
                       ORDER BY Username"));
+        }
+
+        internal void SetStatus(int id, string status)
+        {
+            Run(true, (connection, transaction) =>
+            {
+                if (Session.UserId == id && status == "Inactive")
+                    throw new InvalidOperationException(
+                        "You cannot deactivate your signed-in account.");
+
+                DataTable users = Database.Table(
+                    connection,
+                    transaction,
+                    @"SELECT UserID AS Id, Role, ISNULL([Status], 'Active') AS Status
+                      FROM dbo.tblUser WITH (UPDLOCK, HOLDLOCK)");
+
+                DataRow[] target = users.Select("Id = " + id);
+                if (target.Length != 1)
+                    throw new InvalidOperationException("User not found.");
+
+                bool isAdmin = Convert.ToString(target[0]["Role"]) == "Admin";
+                if (isAdmin && status == "Inactive")
+                {
+                    int activeAdmins = 0;
+                    foreach (DataRow r in users.Rows)
+                    {
+                        int rowId = Convert.ToInt32(r["Id"]);
+                        string rowRole = Convert.ToString(r["Role"]);
+                        string rowStatus = Convert.ToString(r["Status"]);
+                        if (rowId != id && rowRole == "Admin" && rowStatus == "Active")
+                            activeAdmins++;
+                    }
+
+                    if (activeAdmins < 1)
+                        throw new InvalidOperationException(
+                            "The last active Admin cannot be deactivated.");
+                }
+
+                Database.RequireRow(Database.Execute(
+                    connection,
+                    transaction,
+                    @"UPDATE dbo.tblUser
+                      SET [Status] = @status
+                      WHERE UserID = @id",
+                    "@status", status,
+                    "@id", id));
+
+                return 0;
+            });
         }
 
         internal int Create(
@@ -723,18 +787,13 @@ namespace BusinessLogic.Repository
             List<CartItem> items,
             decimal payment)
         {
-
             return Run(false, (connection, transaction) =>
             {
-                // Use Philippine date for the transaction number
                 DateTime philippineDate = DateTime.UtcNow.AddHours(8);
 
                 string prefix = "CB-" +
                     philippineDate.ToString("yyyyMMdd") + "-";
 
-                // Find the highest transaction number for this date.
-                // The table lock prevents two simultaneous sales
-                // from receiving the same transaction number.
                 int lastNumber = Convert.ToInt32(
                     Database.Scalar(
                         connection,
@@ -761,7 +820,6 @@ namespace BusinessLogic.Repository
                     CashierId = Session.UserId.Value,
                     Payment = payment
                 };
-
 
                 foreach (CartItem item in
                     items.OrderBy(x => x.ProductId))

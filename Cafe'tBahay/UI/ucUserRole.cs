@@ -1,48 +1,396 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
+using System.Drawing;
+using System.Reflection;
 using System.Windows.Forms;
+
 namespace UI
 {
     public partial class ucUserRole : UserControl
     {
-        DataGridView grid; TextBox username, password; ComboBox role;
-        public ucUserRole() { InitializeComponent(); Build(); RefreshList(); }
-        void Build()
+        private DataTable _usersTable;
+
+        public ucUserRole()
         {
-            var panel=UiToolkit.Layout(this,"User Role Management",130);
-            var bar=UiToolkit.Bar(); panel.Controls.Add(bar,0,1);
-            username=UiToolkit.Text(bar,"Username",145);
-            password=UiToolkit.Text(bar,"Password",145); password.UseSystemPasswordChar=true;
-            role=UiToolkit.Combo(bar,"Role",110); role.Items.AddRange(new object[]{"Admin","Cashier"}); role.SelectedIndex=1;
-            UiToolkit.Button(bar,"Add Account",Add);
-            UiToolkit.Button(bar,"Change Role",ChangeRole);
-            UiToolkit.Button(bar,"Reset Password / Unlock",ResetPassword);
-            UiToolkit.Button(bar,"Delete Selected",Delete);
-            UiToolkit.Button(bar,"Refresh",RefreshList);
-            grid=UiToolkit.Grid(); panel.Controls.Add(grid,0,2);
+            InitializeComponent();
+            ConfigureGrid();
+            WireEvents();
+
+            cmbRoleFilter.SelectedIndex = 0;
+            cmbStatusFilter.SelectedIndex = 0;
+
+            UiToolkit.Safe(LoadUsers);
         }
-        void RefreshList() { grid.DataSource=AppServices.Users.GetAll(); }
-        void Add()
+
+        private void ConfigureGrid()
         {
-            AppServices.Users.Create(username.Text.Trim(),password.Text,Convert.ToString(role.SelectedItem));
-            RefreshList(); password.Clear(); UiToolkit.Info("Account created.");
+            dtgUsers.AutoGenerateColumns = false;
+            dtgUsers.ReadOnly = true;
+            dtgUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dtgUsers.MultiSelect = false;
+            colDeactivateAction.UseColumnTextForButtonValue = false;
         }
-        void ChangeRole()
+
+        private void WireEvents()
         {
-            AppServices.Users.ChangeRole(UiToolkit.Id(UiToolkit.Selected(grid)),Convert.ToString(role.SelectedItem));
-            RefreshList(); UiToolkit.Info("Role updated.");
+            btnAddUser.Click += (s, e) => UiToolkit.Safe(OpenAddUserForm);
+            btnClearFilter.Click += (s, e) =>
+            {
+                txtSearch.Clear();
+                cmbRoleFilter.SelectedIndex = 0;
+                cmbStatusFilter.SelectedIndex = 0;
+                ApplyFilter();
+                dtgUsers.ClearSelection();
+            };
+            txtSearch.TextChanged += (s, e) => ApplyFilter();
+            cmbRoleFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
+            cmbStatusFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
+            dtgUsers.CellContentClick += DtgUsers_CellContentClick;
+            dtgUsers.CellFormatting += DtgUsers_CellFormatting;
+            dtgUsers.DataBindingComplete += (s, e) => RefreshActionButtonTexts();
+            dtgUsers.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0) OpenEditUserForm(e.RowIndex);
+            };
         }
-        void ResetPassword()
+
+        private void LoadUsers()
         {
-            AppServices.Users.ResetPasswordAndUnlock(UiToolkit.Id(UiToolkit.Selected(grid)),password.Text);
-            password.Clear(); RefreshList(); UiToolkit.Info("Password reset and account unlocked.");
+            DataTable dt = AppServices.Users.GetAll();
+            if (dt == null)
+            {
+                _usersTable = null;
+                dtgUsers.DataSource = null;
+                return;
+            }
+
+            NormalizeStatusColumn(dt);
+            _usersTable = dt;
+            ApplyFilter();
         }
-        void Delete()
+
+        private static void NormalizeStatusColumn(DataTable dt)
         {
-            int id=UiToolkit.Id(UiToolkit.Selected(grid));
-            if(MessageBox.Show("Delete this account?", "Confirm", MessageBoxButtons.YesNo)==DialogResult.Yes)
-            { AppServices.Users.Delete(id); RefreshList(); }
+            if (!dt.Columns.Contains("Status"))
+            {
+                dt.Columns.Add("Status", typeof(string));
+            }
+            else if (dt.Columns["Status"].DataType != typeof(string))
+            {
+                DataColumn textCol = dt.Columns.Add("_StatusText", typeof(string));
+                foreach (DataRow row in dt.Rows)
+                {
+                    row[textCol] = InterpretStatus(row, "Status");
+                }
+                int ordinal = dt.Columns["Status"].Ordinal;
+                dt.Columns.Remove("Status");
+                textCol.ColumnName = "Status";
+                textCol.SetOrdinal(ordinal);
+                return;
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                row["Status"] = InterpretStatus(row, "Status");
+            }
         }
-        private void cmbUserRolePickUserrole_SelectedIndexChanged(object sender, EventArgs e) { }
+
+        private static string InterpretStatus(DataRow row, string primaryStatusCol)
+        {
+            if (row == null || row.Table == null) return "Active";
+
+            if (row.Table.Columns.Contains("IsActive") && row["IsActive"] != DBNull.Value)
+            {
+                bool active = ParseBool(row["IsActive"]);
+                return active ? "Active" : "Inactive";
+            }
+
+            if (row.Table.Columns.Contains("Active") && row["Active"] != DBNull.Value)
+            {
+                bool active = ParseBool(row["Active"]);
+                return active ? "Active" : "Inactive";
+            }
+
+            foreach (string colName in new[] { primaryStatusCol, "AccountStatus", "UserStatus" })
+            {
+                if (!string.IsNullOrEmpty(colName) && row.Table.Columns.Contains(colName) && row[colName] != DBNull.Value)
+                {
+                    string raw = row[colName].ToString().Trim();
+                    if (string.Equals(raw, "Inactive", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(raw, "Disabled", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(raw, "Deactivated", StringComparison.OrdinalIgnoreCase) ||
+                        raw == "0" ||
+                        string.Equals(raw, "False", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return "Inactive";
+                    }
+
+                    if (string.Equals(raw, "Active", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(raw, "Enabled", StringComparison.OrdinalIgnoreCase) ||
+                        raw == "1" ||
+                        string.Equals(raw, "True", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return "Active";
+                    }
+                }
+            }
+
+            return "Active";
+        }
+
+        private static bool ParseBool(object val)
+        {
+            if (val is bool b) return b;
+            if (val is byte by) return by != 0;
+            if (val is short s) return s != 0;
+            if (val is int i) return i != 0;
+            if (val is long l) return l != 0;
+            if (val is decimal d) return d != 0m;
+            string str = val.ToString().Trim();
+            if (bool.TryParse(str, out bool parsedBool)) return parsedBool;
+            if (int.TryParse(str, out int parsedInt)) return parsedInt != 0;
+            return true;
+        }
+
+        private void ApplyFilter()
+        {
+            if (_usersTable == null) return;
+
+            DataView view = _usersTable.DefaultView;
+            var filters = new List<string>();
+
+            string keyword = txtSearch.Text.Trim().Replace("'", "''");
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                var searchParts = new List<string>();
+                if (_usersTable.Columns.Contains("FullName")) searchParts.Add($"[FullName] LIKE '%{keyword}%'");
+                if (_usersTable.Columns.Contains("Name")) searchParts.Add($"[Name] LIKE '%{keyword}%'");
+                if (_usersTable.Columns.Contains("Username")) searchParts.Add($"[Username] LIKE '%{keyword}%'");
+                if (searchParts.Count > 0)
+                    filters.Add("(" + string.Join(" OR ", searchParts) + ")");
+            }
+
+            string roleFilter = Convert.ToString(cmbRoleFilter.SelectedItem);
+            if (!string.IsNullOrEmpty(roleFilter) && !string.Equals(roleFilter, "All Roles", StringComparison.OrdinalIgnoreCase) && _usersTable.Columns.Contains("Role"))
+            {
+                filters.Add($"[Role] = '{roleFilter.Replace("'", "''")}'");
+            }
+
+            string statusFilter = Convert.ToString(cmbStatusFilter.SelectedItem);
+            if (!string.IsNullOrEmpty(statusFilter) && !string.Equals(statusFilter, "All Status", StringComparison.OrdinalIgnoreCase) && _usersTable.Columns.Contains("Status"))
+            {
+                filters.Add($"[Status] = '{statusFilter.Replace("'", "''")}'");
+            }
+
+            if (_usersTable.Columns.Contains("FullName"))
+                colFullName.DataPropertyName = "FullName";
+            else if (_usersTable.Columns.Contains("Name"))
+                colFullName.DataPropertyName = "Name";
+            else
+                colFullName.DataPropertyName = "Username";
+
+            view.RowFilter = filters.Count > 0 ? string.Join(" AND ", filters) : "";
+            dtgUsers.DataSource = view;
+            RefreshActionButtonTexts();
+            dtgUsers.ClearSelection();
+        }
+
+        private void RefreshActionButtonTexts()
+        {
+            if (dtgUsers.Columns[colDeactivateAction.Name] == null) return;
+            int colIdx = dtgUsers.Columns[colDeactivateAction.Name].Index;
+
+            foreach (DataGridViewRow gridRow in dtgUsers.Rows)
+            {
+                if (gridRow.DataBoundItem is DataRowView rowView)
+                {
+                    bool isInactive = IsRowInactive(rowView.Row);
+                    gridRow.Cells[colIdx].Value = isInactive ? "Activate" : "Deactivate";
+                }
+            }
+        }
+
+        private static bool IsRowInactive(DataRow row)
+        {
+            string status = GetStr(row, "Status");
+            return string.Equals(status, "Inactive", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void OpenAddUserForm()
+        {
+            using (var form = new UserForm())
+            {
+                if (form.ShowDialog(this) == DialogResult.OK && form.ResultUser != null)
+                {
+                    var u = form.ResultUser;
+                    AppServices.Users.Create(u.Username, u.Password, u.Role);
+                    TryUpdateFullNameByUsername(u.Username, u.FullName);
+                    LoadUsers();
+                    UiToolkit.Info("Account created.");
+                }
+            }
+        }
+
+        private void OpenEditUserForm(int rowIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= dtgUsers.Rows.Count) return;
+            if (!(dtgUsers.Rows[rowIndex].DataBoundItem is DataRowView rowView)) return;
+
+            DataRow row = rowView.Row;
+            int id = HasColumn(row, "Id") && row["Id"] != DBNull.Value ? Convert.ToInt32(row["Id"]) : 0;
+            if (id <= 0)
+            {
+                MessageBox.Show(this, "Select a valid user record.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var seed = new UserForm.UserFormSeed
+            {
+                Id = id,
+                FullName = HasColumn(row, "FullName") ? GetStr(row, "FullName") : GetStr(row, "Name"),
+                Username = GetStr(row, "Username"),
+                Role = GetStr(row, "Role")
+            };
+
+            using (var form = new UserForm(seed))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK && form.ResultUser != null)
+                {
+                    UiToolkit.Safe(() =>
+                    {
+                        AppServices.Users.ChangeRole(id, form.ResultUser.Role);
+                        TryUpdateFullName(id, form.ResultUser.FullName);
+                        LoadUsers();
+                        UiToolkit.Info("User updated.");
+                    });
+                }
+            }
+        }
+
+        private void DtgUsers_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (dtgUsers.Columns[e.ColumnIndex].Name != colDeactivateAction.Name) return;
+
+            if (dtgUsers.Rows[e.RowIndex].DataBoundItem is DataRowView rowView)
+            {
+                bool isInactive = IsRowInactive(rowView.Row);
+                e.Value = isInactive ? "Activate" : "Deactivate";
+                e.FormattingApplied = true;
+            }
+        }
+
+        private void DtgUsers_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (!(dtgUsers.Rows[e.RowIndex].DataBoundItem is DataRowView rowView)) return;
+
+            DataRow row = rowView.Row;
+            int id = HasColumn(row, "Id") && row["Id"] != DBNull.Value ? Convert.ToInt32(row["Id"]) : 0;
+            string username = GetStr(row, "Username");
+            string colName = dtgUsers.Columns[e.ColumnIndex].Name;
+
+            if (colName == colEditAction.Name)
+            {
+                OpenEditUserForm(e.RowIndex);
+            }
+            else if (colName == colResetPwAction.Name)
+            {
+                if (id <= 0) return;
+                string newPw = PromptNewPassword(username);
+                if (string.IsNullOrWhiteSpace(newPw)) return;
+
+                UiToolkit.Safe(() =>
+                {
+                    AppServices.Users.ResetPasswordAndUnlock(id, newPw);
+                    LoadUsers();
+                    UiToolkit.Info("Password reset and account unlocked.");
+                });
+            }
+            else if (colName == colDeactivateAction.Name)
+            {
+                if (id <= 0) return;
+                bool isInactive = IsRowInactive(row);
+                string actionWord = isInactive ? "Activate" : "Deactivate";
+
+                if (MessageBox.Show(this, $"{actionWord} account \"{username}\"?", "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    return;
+
+                UiToolkit.Safe(() =>
+                {
+                    if (isInactive)
+                        AppServices.Users.Activate(id);
+                    else
+                        AppServices.Users.Deactivate(id);
+
+                    LoadUsers();
+                    UiToolkit.Info(isInactive ? "Account activated." : "Account deactivated.");
+                });
+            }
+        }
+
+        private string PromptNewPassword(string username)
+        {
+            using (var dlg = new Form())
+            {
+                dlg.Text = $"Reset Password — {username}";
+                dlg.Size = new Size(360, 175);
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+
+                var lbl = new Label { Text = "New Password:", Location = new Point(18, 20), AutoSize = true };
+                var txt = new TextBox { Location = new Point(18, 44), Width = 305, UseSystemPasswordChar = true };
+                var btnOk = new Button { Text = "Reset", Location = new Point(135, 86), Width = 90, Height = 30, DialogResult = DialogResult.OK };
+                var btnCancel = new Button { Text = "Cancel", Location = new Point(233, 86), Width = 90, Height = 30, DialogResult = DialogResult.Cancel };
+
+                dlg.AcceptButton = btnOk;
+                dlg.CancelButton = btnCancel;
+                dlg.Controls.AddRange(new Control[] { lbl, txt, btnOk, btnCancel });
+
+                return dlg.ShowDialog(this) == DialogResult.OK ? txt.Text : null;
+            }
+        }
+
+        private static void TryUpdateFullName(int id, string fullName)
+        {
+            if (string.IsNullOrWhiteSpace(fullName)) return;
+            object svc = AppServices.Users;
+            if (svc == null) return;
+
+            MethodInfo method = svc.GetType().GetMethod("UpdateName") ?? svc.GetType().GetMethod("UpdateFullName");
+            if (method != null && method.GetParameters().Length == 2)
+            {
+                method.Invoke(svc, new object[] { id, fullName });
+            }
+        }
+
+        private void TryUpdateFullNameByUsername(string username, string fullName)
+        {
+            if (_usersTable == null || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(fullName)) return;
+            DataTable fresh = AppServices.Users.GetAll();
+            if (fresh == null || !HasColumn(fresh, "Id") || !HasColumn(fresh, "Username")) return;
+
+            foreach (DataRow r in fresh.Rows)
+            {
+                if (string.Equals(GetStr(r, "Username"), username, StringComparison.OrdinalIgnoreCase) &&
+                    r["Id"] != DBNull.Value && int.TryParse(r["Id"].ToString(), out int newId) && newId > 0)
+                {
+                    TryUpdateFullName(newId, fullName);
+                    break;
+                }
+            }
+        }
+
+        private static bool HasColumn(DataRow row, string col) =>
+            row != null && row.Table != null && row.Table.Columns.Contains(col);
+
+        private static bool HasColumn(DataTable table, string col) =>
+            table != null && table.Columns.Contains(col);
+
+        private static string GetStr(DataRow row, string col) =>
+            HasColumn(row, col) && row[col] != DBNull.Value ? row[col].ToString() : string.Empty;
     }
 }

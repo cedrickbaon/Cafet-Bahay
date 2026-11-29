@@ -1,16 +1,13 @@
-﻿namespace UI
+﻿using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace UI
 {
     partial class ucUserRole
     {
-        /// <summary> 
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary> 
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,239 +19,239 @@
 
         #region Component Designer generated code
 
-        /// <summary> 
-        /// Required method for Designer support - do not modify 
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            dataGridView1 = new DataGridView();
-            colUserName = new DataGridViewTextBoxColumn();
-            colUserRole = new DataGridViewComboBoxColumn();
-            colStatus = new DataGridViewComboBoxColumn();
-            label1 = new Label();
-            panel1 = new Panel();
-            button3 = new Button();
-            cmbUserRoleStatus = new ComboBox();
-            label5 = new Label();
-            button2 = new Button();
-            label4 = new Label();
-            label3 = new Label();
-            cmbUserRolePickUserrole = new ComboBox();
-            label2 = new Label();
-            txtUserRoleAddUserName = new TextBox();
-            button1 = new Button();
-            textBox1 = new TextBox();
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
-            panel1.SuspendLayout();
+            pnlMainCard = new Panel();
+            lblTitle = new Label();
+            lblSubtitle = new Label();
+            txtSearch = new TextBox();
+            cmbRoleFilter = new ComboBox();
+            cmbStatusFilter = new ComboBox();
+            btnClearFilter = new Button();
+            btnAddUser = new Button();
+            dtgUsers = new DataGridView();
+            colUserId = new DataGridViewTextBoxColumn();
+            colFullName = new DataGridViewTextBoxColumn();
+            colUsername = new DataGridViewTextBoxColumn();
+            colRole = new DataGridViewTextBoxColumn();
+            colStatus = new DataGridViewTextBoxColumn();
+            colEditAction = new DataGridViewButtonColumn();
+            colResetPwAction = new DataGridViewButtonColumn();
+            colDeactivateAction = new DataGridViewButtonColumn();
+
+            pnlMainCard.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dtgUsers).BeginInit();
             SuspendLayout();
+
             // 
-            // dataGridView1
+            // pnlMainCard
             // 
-            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView1.Columns.AddRange(new DataGridViewColumn[] { colUserName, colUserRole, colStatus });
-            dataGridView1.GridColor = SystemColors.ActiveBorder;
-            dataGridView1.Location = new Point(79, 238);
-            dataGridView1.Name = "dataGridView1";
-            dataGridView1.RowHeadersWidth = 45;
-            dataGridView1.Size = new Size(753, 528);
-            dataGridView1.TabIndex = 0;
+            pnlMainCard.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            pnlMainCard.BackColor = Color.White;
+            pnlMainCard.Controls.Add(dtgUsers);
+            pnlMainCard.Controls.Add(btnAddUser);
+            pnlMainCard.Controls.Add(btnClearFilter);
+            pnlMainCard.Controls.Add(cmbStatusFilter);
+            pnlMainCard.Controls.Add(cmbRoleFilter);
+            pnlMainCard.Controls.Add(txtSearch);
+            pnlMainCard.Controls.Add(lblSubtitle);
+            pnlMainCard.Controls.Add(lblTitle);
+            pnlMainCard.Location = new Point(24, 20);
+            pnlMainCard.Name = "pnlMainCard";
+            pnlMainCard.Size = new Size(1352, 760);
+            pnlMainCard.TabIndex = 0;
+
             // 
-            // colUserName
+            // lblTitle
             // 
-            colUserName.HeaderText = "Username";
-            colUserName.MinimumWidth = 6;
-            colUserName.Name = "colUserName";
+            lblTitle.AutoSize = true;
+            lblTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold, GraphicsUnit.Point);
+            lblTitle.ForeColor = Color.FromArgb(17, 24, 39);
+            lblTitle.Location = new Point(20, 18);
+            lblTitle.Name = "lblTitle";
+            lblTitle.Text = "User Role Management";
+
             // 
-            // colUserRole
+            // lblSubtitle
             // 
-            colUserRole.HeaderText = "User Role";
-            colUserRole.MinimumWidth = 6;
-            colUserRole.Name = "colUserRole";
-            colUserRole.Resizable = DataGridViewTriState.True;
-            colUserRole.SortMode = DataGridViewColumnSortMode.Automatic;
+            lblSubtitle.AutoSize = true;
+            lblSubtitle.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            lblSubtitle.ForeColor = Color.FromArgb(100, 116, 139);
+            lblSubtitle.Location = new Point(22, 50);
+            lblSubtitle.Name = "lblSubtitle";
+            lblSubtitle.Text = "Add staff accounts, change roles between Admin and Cashier, reset passwords, or deactivate users";
+
             // 
-            // colStatus
+            // Search, Filters & Add Button (Top Right)
             // 
+            txtSearch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            txtSearch.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            txtSearch.Location = new Point(660, 22);
+            txtSearch.Name = "txtSearch";
+            txtSearch.PlaceholderText = "Search name or username...";
+            txtSearch.Size = new Size(210, 24);
+            txtSearch.TabIndex = 0;
+
+            cmbRoleFilter.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            cmbRoleFilter.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbRoleFilter.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            cmbRoleFilter.FormattingEnabled = true;
+            cmbRoleFilter.Items.AddRange(new object[] { "All Roles", "Admin", "Cashier" });
+            cmbRoleFilter.Location = new Point(878, 22);
+            cmbRoleFilter.Name = "cmbRoleFilter";
+            cmbRoleFilter.Size = new Size(105, 23);
+            cmbRoleFilter.TabIndex = 1;
+
+            cmbStatusFilter.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            cmbStatusFilter.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbStatusFilter.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            cmbStatusFilter.FormattingEnabled = true;
+            cmbStatusFilter.Items.AddRange(new object[] { "All Status", "Active", "Inactive" });
+            cmbStatusFilter.Location = new Point(991, 22);
+            cmbStatusFilter.Name = "cmbStatusFilter";
+            cmbStatusFilter.Size = new Size(108, 23);
+            cmbStatusFilter.TabIndex = 2;
+
+            btnClearFilter.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnClearFilter.BackColor = Color.White;
+            btnClearFilter.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
+            btnClearFilter.FlatStyle = FlatStyle.Flat;
+            btnClearFilter.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            btnClearFilter.ForeColor = Color.FromArgb(31, 41, 55);
+            btnClearFilter.Location = new Point(1107, 20);
+            btnClearFilter.Name = "btnClearFilter";
+            btnClearFilter.Size = new Size(86, 28);
+            btnClearFilter.TabIndex = 3;
+            btnClearFilter.Text = "Clear";
+            btnClearFilter.UseVisualStyleBackColor = false;
+
+            btnAddUser.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnAddUser.BackColor = Color.FromArgb(20, 28, 43);
+            btnAddUser.FlatAppearance.BorderSize = 0;
+            btnAddUser.FlatStyle = FlatStyle.Flat;
+            btnAddUser.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point);
+            btnAddUser.ForeColor = Color.White;
+            btnAddUser.Location = new Point(1201, 20);
+            btnAddUser.Name = "btnAddUser";
+            btnAddUser.Size = new Size(131, 28);
+            btnAddUser.TabIndex = 4;
+            btnAddUser.Text = "+ Add User";
+            btnAddUser.UseVisualStyleBackColor = false;
+
+            // 
+            // dtgUsers
+            // 
+            dtgUsers.AllowUserToAddRows = false;
+            dtgUsers.AllowUserToDeleteRows = false;
+            dtgUsers.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            dtgUsers.AutoGenerateColumns = false;
+            dtgUsers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dtgUsers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dtgUsers.Columns.AddRange(new DataGridViewColumn[]
+            {
+                colUserId,
+                colFullName,
+                colUsername,
+                colRole,
+                colStatus,
+                colEditAction,
+                colResetPwAction,
+                colDeactivateAction
+            });
+            dtgUsers.Location = new Point(20, 86);
+            dtgUsers.MultiSelect = false;
+            dtgUsers.Name = "dtgUsers";
+            dtgUsers.ReadOnly = true;
+            dtgUsers.RowHeadersVisible = false;
+            dtgUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dtgUsers.Size = new Size(1310, 654);
+            dtgUsers.TabIndex = 5;
+
+            colUserId.DataPropertyName = "Id";
+            colUserId.FillWeight = 60F;
+            colUserId.HeaderText = "ID";
+            colUserId.Name = "colUserId";
+            colUserId.ReadOnly = true;
+
+            colFullName.DataPropertyName = "FullName";
+            colFullName.FillWeight = 195F;
+            colFullName.HeaderText = "Full Name";
+            colFullName.Name = "colFullName";
+            colFullName.ReadOnly = true;
+
+            colUsername.DataPropertyName = "Username";
+            colUsername.FillWeight = 175F;
+            colUsername.HeaderText = "Username";
+            colUsername.Name = "colUsername";
+            colUsername.ReadOnly = true;
+
+            colRole.DataPropertyName = "Role";
+            colRole.FillWeight = 115F;
+            colRole.HeaderText = "Role";
+            colRole.Name = "colRole";
+            colRole.ReadOnly = true;
+
+            colStatus.DataPropertyName = "Status";
+            colStatus.FillWeight = 110F;
             colStatus.HeaderText = "Status";
-            colStatus.MinimumWidth = 6;
             colStatus.Name = "colStatus";
-            colStatus.Resizable = DataGridViewTriState.True;
-            colStatus.SortMode = DataGridViewColumnSortMode.Automatic;
-            // 
-            // label1
-            // 
-            label1.AutoSize = true;
-            label1.Font = new Font("Tahoma", 25.8113213F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label1.Location = new Point(79, 47);
-            label1.Name = "label1";
-            label1.Size = new Size(464, 46);
-            label1.TabIndex = 1;
-            label1.Text = "User Role Management";
-            // 
-            // panel1
-            // 
-            panel1.BackColor = SystemColors.ButtonHighlight;
-            panel1.Controls.Add(button3);
-            panel1.Controls.Add(cmbUserRoleStatus);
-            panel1.Controls.Add(label5);
-            panel1.Controls.Add(button2);
-            panel1.Controls.Add(label4);
-            panel1.Controls.Add(label3);
-            panel1.Controls.Add(cmbUserRolePickUserrole);
-            panel1.Controls.Add(label2);
-            panel1.Controls.Add(txtUserRoleAddUserName);
-            panel1.Location = new Point(877, 341);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(434, 325);
-            panel1.TabIndex = 2;
-            // 
-            // button3
-            // 
-            button3.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button3.Location = new Point(234, 263);
-            button3.Name = "button3";
-            button3.Size = new Size(159, 39);
-            button3.TabIndex = 6;
-            button3.Text = "Cancel";
-            button3.UseVisualStyleBackColor = true;
-            // 
-            // cmbUserRoleStatus
-            // 
-            cmbUserRoleStatus.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbUserRoleStatus.FormattingEnabled = true;
-            cmbUserRoleStatus.Location = new Point(138, 181);
-            cmbUserRoleStatus.Name = "cmbUserRoleStatus";
-            cmbUserRoleStatus.Size = new Size(243, 38);
-            cmbUserRoleStatus.TabIndex = 6;
-            // 
-            // label5
-            // 
-            label5.AutoSize = true;
-            label5.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label5.Location = new Point(21, 189);
-            label5.Name = "label5";
-            label5.Size = new Size(74, 30);
-            label5.TabIndex = 5;
-            label5.Text = "Status:";
-            // 
-            // button2
-            // 
-            button2.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button2.Location = new Point(44, 263);
-            button2.Name = "button2";
-            button2.Size = new Size(159, 39);
-            button2.TabIndex = 4;
-            button2.Text = "Save Changes";
-            button2.UseVisualStyleBackColor = true;
-            // 
-            // label4
-            // 
-            label4.AutoSize = true;
-            label4.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label4.Location = new Point(21, 132);
-            label4.Name = "label4";
-            label4.Size = new Size(105, 30);
-            label4.TabIndex = 4;
-            label4.Text = "User Role:";
-            // 
-            // label3
-            // 
-            label3.AutoSize = true;
-            label3.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label3.Location = new Point(21, 77);
-            label3.Name = "label3";
-            label3.Size = new Size(111, 30);
-            label3.TabIndex = 3;
-            label3.Text = "Username:";
-            // 
-            // cmbUserRolePickUserrole
-            // 
-            cmbUserRolePickUserrole.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbUserRolePickUserrole.FormattingEnabled = true;
-            cmbUserRolePickUserrole.Location = new Point(138, 132);
-            cmbUserRolePickUserrole.Name = "cmbUserRolePickUserrole";
-            cmbUserRolePickUserrole.Size = new Size(243, 38);
-            cmbUserRolePickUserrole.TabIndex = 2;
-            cmbUserRolePickUserrole.SelectedIndexChanged += cmbUserRolePickUserrole_SelectedIndexChanged;
-            // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Segoe UI", 19.6981125F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label2.Location = new Point(164, 19);
-            label2.Name = "label2";
-            label2.Size = new Size(139, 40);
-            label2.TabIndex = 1;
-            label2.Text = "Edit User";
-            // 
-            // txtUserRoleAddUserName
-            // 
-            txtUserRoleAddUserName.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtUserRoleAddUserName.Location = new Point(138, 77);
-            txtUserRoleAddUserName.Name = "txtUserRoleAddUserName";
-            txtUserRoleAddUserName.Size = new Size(243, 35);
-            txtUserRoleAddUserName.TabIndex = 0;
-            // 
-            // button1
-            // 
-            button1.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button1.Location = new Point(673, 179);
-            button1.Name = "button1";
-            button1.Size = new Size(159, 39);
-            button1.TabIndex = 3;
-            button1.Text = "Edit User";
-            button1.UseVisualStyleBackColor = true;
-            // 
-            // textBox1
-            // 
-            textBox1.Font = new Font("Segoe UI", 14.2641506F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBox1.ForeColor = SystemColors.ScrollBar;
-            textBox1.Location = new Point(79, 179);
-            textBox1.Name = "textBox1";
-            textBox1.Size = new Size(381, 35);
-            textBox1.TabIndex = 5;
-            textBox1.Text = "Search users..";
+            colStatus.ReadOnly = true;
+
+            colEditAction.FillWeight = 75F;
+            colEditAction.HeaderText = "Edit";
+            colEditAction.Name = "colEditAction";
+            colEditAction.ReadOnly = true;
+            colEditAction.Text = "Edit";
+            colEditAction.UseColumnTextForButtonValue = true;
+
+            colResetPwAction.FillWeight = 95F;
+            colResetPwAction.HeaderText = "Reset PW";
+            colResetPwAction.Name = "colResetPwAction";
+            colResetPwAction.ReadOnly = true;
+            colResetPwAction.Text = "Reset PW";
+            colResetPwAction.UseColumnTextForButtonValue = true;
+
+            colDeactivateAction.FillWeight = 105F;
+            colDeactivateAction.HeaderText = "Status Action";
+            colDeactivateAction.Name = "colDeactivateAction";
+            colDeactivateAction.ReadOnly = true;
+            colDeactivateAction.Text = "Deactivate";
+            colDeactivateAction.UseColumnTextForButtonValue = false;
+
             // 
             // ucUserRole
             // 
-            AutoScaleDimensions = new SizeF(7F, 17F);
+            AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            Controls.Add(textBox1);
-            Controls.Add(button1);
-            Controls.Add(panel1);
-            Controls.Add(label1);
-            Controls.Add(dataGridView1);
+            BackColor = Color.FromArgb(241, 245, 249);
+            Controls.Add(pnlMainCard);
             Name = "ucUserRole";
-            Size = new Size(1430, 833);
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
-            panel1.ResumeLayout(false);
-            panel1.PerformLayout();
+            Size = new Size(1400, 800);
+
+            pnlMainCard.ResumeLayout(false);
+            pnlMainCard.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)dtgUsers).EndInit();
             ResumeLayout(false);
-            PerformLayout();
         }
 
         #endregion
 
-        private DataGridView dataGridView1;
-        private Label label1;
-        private DataGridViewTextBoxColumn colUserName;
-        private DataGridViewComboBoxColumn colUserRole;
-        private DataGridViewComboBoxColumn colStatus;
-        private Panel panel1;
-        private Button button1;
-        private Button button2;
-        private TextBox textBox1;
-        private Label label5;
-        private Label label4;
-        private Label label3;
-        private ComboBox comboBox1;
-        private Label label2;
-        private TextBox txtUserRoleAddUserName;
-        private Button button3;
-        private ComboBox cmbUserRoleStatus;
-        private ComboBox cmbUserRolePickUserrole;
-
+        private Panel pnlMainCard;
+        private Label lblTitle;
+        private Label lblSubtitle;
+        private TextBox txtSearch;
+        private ComboBox cmbRoleFilter;
+        private ComboBox cmbStatusFilter;
+        private Button btnClearFilter;
+        private Button btnAddUser;
+        private DataGridView dtgUsers;
+        private DataGridViewTextBoxColumn colUserId;
+        private DataGridViewTextBoxColumn colFullName;
+        private DataGridViewTextBoxColumn colUsername;
+        private DataGridViewTextBoxColumn colRole;
+        private DataGridViewTextBoxColumn colStatus;
+        private DataGridViewButtonColumn colEditAction;
+        private DataGridViewButtonColumn colResetPwAction;
+        private DataGridViewButtonColumn colDeactivateAction;
     }
 }

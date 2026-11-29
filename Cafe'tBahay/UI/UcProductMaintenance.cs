@@ -1,64 +1,195 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Windows.Forms;
 using Model;
+
 namespace UI
 {
     public partial class UcProductMaintenance : UserControl
     {
-        DataGridView grid; TextBox name; ComboBox category,supplier,status;
-        NumericUpDown price,stock; int editId; byte[] version;
-        public UcProductMaintenance() { InitializeComponent(); Build(); UiToolkit.Safe(LoadData); }
-        void Build()
+        private DataTable _productTable;
+        private DataTable _categoriesLookup;
+        private DataTable _suppliersTable;
+
+        public UcProductMaintenance()
         {
-            var p=UiToolkit.Layout(this,"Product Maintenance",155); var bar=UiToolkit.Bar(); p.Controls.Add(bar,0,1);
-            name=UiToolkit.Text(bar,"Product Name",130);
-            category=UiToolkit.Combo(bar,"Category",145); supplier=UiToolkit.Combo(bar,"Supplier",145);
-            price=UiToolkit.Num(bar,"Price",9999999999999999m,2);
-            stock=UiToolkit.Num(bar,"Stock",100000000);
-            status=UiToolkit.Combo(bar,"Status",95); status.Items.AddRange(new object[]{"Active","Inactive"}); status.SelectedIndex=0;
-            UiToolkit.Button(bar,"Save Product",Save);
-            UiToolkit.Button(bar,"Edit Selected",Edit);
-            UiToolkit.Button(bar,"Deactivate",Deactivate);
-            UiToolkit.Button(bar,"Clear",Clear);
-            UiToolkit.Button(bar,"Refresh",LoadData);
-            grid=UiToolkit.Grid(); p.Controls.Add(grid,0,2);
+            InitializeComponent();
+            ConfigureGrid();
+            WireEvents();
+            UiToolkit.Safe(LoadData);
         }
-        void LoadData()
+
+        private void ConfigureGrid()
         {
-            UiToolkit.BindCombo(category,AppServices.Categories.Lookup());
-            var suppliers=AppServices.Suppliers.GetAll();
-            // GetAll returns Id/SupplierName, used by the combo box's display/value members.
-            supplier.DataSource=suppliers; supplier.DisplayMember="SupplierName"; supplier.ValueMember="Id";
-            grid.DataSource=AppServices.Products.GetAll();
-            if(grid.Columns.Contains("RowVersion")) grid.Columns["RowVersion"].Visible=false;
+            dtgProducts.AutoGenerateColumns = false;
+            dtgProducts.ReadOnly = true;
+            dtgProducts.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dtgProducts.MultiSelect = false;
         }
-        void Edit()
+
+        private void WireEvents()
         {
-            var r=UiToolkit.Selected(grid); editId=UiToolkit.Id(r);
-            name.Text=UiToolkit.Str(r,"Name"); category.SelectedValue=Convert.ToInt32(r["CategoryId"]);
-            supplier.SelectedValue=Convert.ToInt32(r["SupplierId"]);
-            price.Value=Math.Min(price.Maximum,Convert.ToDecimal(r["Price"]));
-            stock.Value=Math.Min(stock.Maximum,Convert.ToDecimal(r["StockQuantity"]));
-            status.SelectedItem=UiToolkit.Str(r,"Status");
-            version=(byte[])r["RowVersion"];
+            btnAddProduct.Click += (s, e) => UiToolkit.Safe(OpenAddProductForm);
+            btnClearSearch.Click += (s, e) =>
+            {
+                txtSearch.Clear();
+                ApplyFilter();
+                dtgProducts.ClearSelection();
+            };
+            txtSearch.TextChanged += (s, e) => ApplyFilter();
+            dtgProducts.CellContentClick += DtgProducts_CellContentClick;
+            dtgProducts.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0) UiToolkit.Safe(() => OpenEditProductForm(e.RowIndex));
+            };
         }
-        void Clear() { editId=0; version=null; name.Clear(); price.Value=0; stock.Value=0; status.SelectedItem="Active"; grid.ClearSelection(); }
-        void Save()
+
+        private void LoadData()
         {
-            if(!UiToolkit.SelectedId(category).HasValue || !UiToolkit.SelectedId(supplier).HasValue)
-                throw new InvalidOperationException("Create a category and supplier first.");
-            var product=new Product { Id=editId, Name=name.Text.Trim(), CategoryId=UiToolkit.SelectedId(category).Value,
-                SupplierId=UiToolkit.SelectedId(supplier).Value, Price=price.Value, StockQuantity=(int)stock.Value,
-                Status=Convert.ToString(status.SelectedItem), RowVersion=version };
-            if(editId==0) AppServices.Products.Add(product); else AppServices.Products.Update(product);
-            LoadData(); Clear(); UiToolkit.Info("Product saved.");
+            _categoriesLookup = AppServices.Categories.Lookup();
+            _suppliersTable = AppServices.Suppliers.GetAll();
+            _productTable = AppServices.Products.GetAll();
+            ApplyFilter();
         }
-        void Deactivate()
+
+        private void ApplyFilter()
         {
-            int id=UiToolkit.Id(UiToolkit.Selected(grid));
-            if(MessageBox.Show("Deactivate selected product?", "Confirm",MessageBoxButtons.YesNo)==DialogResult.Yes)
-            { AppServices.Products.Deactivate(id); LoadData(); Clear(); }
+            if (_productTable == null) return;
+
+            DataView view = _productTable.DefaultView;
+            string keyword = txtSearch.Text.Trim().Replace("'", "''");
+
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                var parts = new List<string>();
+                if (_productTable.Columns.Contains("Name")) parts.Add($"[Name] LIKE '%{keyword}%'");
+                if (_productTable.Columns.Contains("CategoryName")) parts.Add($"[CategoryName] LIKE '%{keyword}%'");
+                if (_productTable.Columns.Contains("SupplierName")) parts.Add($"[SupplierName] LIKE '%{keyword}%'");
+                if (_productTable.Columns.Contains("Size")) parts.Add($"[Size] LIKE '%{keyword}%'");
+                if (_productTable.Columns.Contains("Unit")) parts.Add($"[Unit] LIKE '%{keyword}%'");
+                if (_productTable.Columns.Contains("PackSize")) parts.Add($"[PackSize] LIKE '%{keyword}%'");
+                if (_productTable.Columns.Contains("Status")) parts.Add($"[Status] LIKE '%{keyword}%'");
+
+                view.RowFilter = parts.Count > 0 ? "(" + string.Join(" OR ", parts) + ")" : "";
+            }
+            else
+            {
+                view.RowFilter = "";
+            }
+
+            dtgProducts.DataSource = view;
+            if (dtgProducts.Columns.Contains("RowVersion"))
+                dtgProducts.Columns["RowVersion"].Visible = false;
+
+            dtgProducts.ClearSelection();
         }
+
+        private void DtgProducts_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            if (dtgProducts.Columns[e.ColumnIndex].Name == colEditAction.Name)
+            {
+                UiToolkit.Safe(() => OpenEditProductForm(e.RowIndex));
+            }
+        }
+
+        private bool IsDuplicateNameAndSize(string candidateName, string candidateSize, int excludeId)
+        {
+            if (_productTable == null || !HasColumn(_productTable, "Name")) return false;
+
+            foreach (DataRow existing in _productTable.Rows)
+            {
+                int existingId = existing["Id"] != DBNull.Value ? Convert.ToInt32(existing["Id"]) : 0;
+                if (excludeId != 0 && existingId == excludeId) continue;
+
+                string existingName = GetStr(existing, "Name");
+                string existingSize = GetStr(existing, "Size");
+
+                if (string.Equals(existingName, candidateName, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(existingSize, candidateSize, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void OpenAddProductForm()
+        {
+            using (var form = new ProductForm(_categoriesLookup, _suppliersTable))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK && form.ResultProduct != null)
+                {
+                    if (IsDuplicateNameAndSize(form.ResultProduct.Name, form.SizeVariantValue, 0))
+                    {
+                        MessageBox.Show(this, "A product with this name and size/variant already exists.", "Duplicate Product", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    AppServices.Products.Add(form.ResultProduct);
+                    LoadData();
+                    UiToolkit.Info("Product added successfully.");
+                }
+            }
+        }
+
+        private void OpenEditProductForm(int rowIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= dtgProducts.Rows.Count) return;
+            if (!(dtgProducts.Rows[rowIndex].DataBoundItem is DataRowView rowView)) return;
+
+            DataRow row = rowView.Row;
+            int id = rowView["Id"] != DBNull.Value ? Convert.ToInt32(rowView["Id"]) : 0;
+            if (id <= 0)
+            {
+                MessageBox.Show(this, "Select a valid product record.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var seed = new ProductForm.ProductSeed
+            {
+                Id = id,
+                Name = GetStr(row, "Name"),
+                CategoryId = HasColumn(row, "CategoryId") && row["CategoryId"] != DBNull.Value ? Convert.ToInt32(row["CategoryId"]) : 0,
+                SupplierId = HasColumn(row, "SupplierId") && row["SupplierId"] != DBNull.Value ? Convert.ToInt32(row["SupplierId"]) : 0,
+                Size = GetStr(row, "Size"),
+                Unit = GetStr(row, "Unit"),
+                PackSize = GetStr(row, "PackSize"),
+                Price = HasColumn(row, "Price") && row["Price"] != DBNull.Value ? Convert.ToDecimal(row["Price"]) : 0m,
+                StockQuantity = HasColumn(row, "StockQuantity") && row["StockQuantity"] != DBNull.Value ? Convert.ToDecimal(row["StockQuantity"]) : 0m,
+                ReorderLevel = HasColumn(row, "ReorderLevel") && row["ReorderLevel"] != DBNull.Value ? Convert.ToDecimal(row["ReorderLevel"]) : 0m,
+                Status = HasColumn(row, "Status") && row["Status"] != DBNull.Value ? row["Status"].ToString() : "Active",
+                RowVersion = HasColumn(row, "RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null
+            };
+
+            using (var form = new ProductForm(_categoriesLookup, _suppliersTable, seed))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK && form.ResultProduct != null)
+                {
+                    if (IsDuplicateNameAndSize(form.ResultProduct.Name, form.SizeVariantValue, id))
+                    {
+                        MessageBox.Show(this, "A product with this name and size/variant already exists.", "Duplicate Product", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    form.ResultProduct.Id = id;
+                    AppServices.Products.Update(form.ResultProduct);
+                    LoadData();
+                    UiToolkit.Info("Product updated successfully.");
+                }
+            }
+        }
+
+        private static bool HasColumn(DataRow row, string col) =>
+            row != null && row.Table != null && row.Table.Columns.Contains(col);
+
+        private static bool HasColumn(DataTable table, string col) =>
+            table != null && table.Columns.Contains(col);
+
+        private static string GetStr(DataRow row, string col) =>
+            HasColumn(row, col) && row[col] != DBNull.Value ? row[col].ToString() : string.Empty;
     }
 }
