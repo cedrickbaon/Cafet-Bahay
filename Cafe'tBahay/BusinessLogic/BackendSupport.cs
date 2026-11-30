@@ -235,6 +235,75 @@ namespace BusinessLogic.Repository
         {
             using (SqlConnection connection = Open())
             {
+                // 0. Create core tables if missing on a fresh database
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblUser', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.tblUser
+    (
+        UserID INT IDENTITY(1,1) PRIMARY KEY,
+        Username VARCHAR(100) NOT NULL,
+        Password VARCHAR(255) NOT NULL,
+        Role VARCHAR(50) NOT NULL,
+        IsLocked BIT NOT NULL DEFAULT (0),
+        FullName VARCHAR(150) NULL,
+        Status VARCHAR(20) NOT NULL DEFAULT ('Active')
+    );
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblCategory', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.tblCategory
+    (
+        CategoryID INT IDENTITY(1,1) PRIMARY KEY,
+        CategoryName VARCHAR(150) NOT NULL,
+        Status VARCHAR(20) NOT NULL DEFAULT ('Active')
+    );
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NULL AND OBJECT_ID('dbo.tblSupplier', 'U') IS NOT NULL
+BEGIN
+    EXEC sp_rename 'dbo.tblSupplier', 'tblSupplierTable';
+END;
+
+IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.tblSupplierTable
+    (
+        SupplierID INT IDENTITY(1,1) PRIMARY KEY,
+        SupplierName VARCHAR(150) NOT NULL,
+        ProductSupplied VARCHAR(200) NULL,
+        ContactPerson VARCHAR(150) NULL,
+        ContactNumber VARCHAR(30) NULL,
+        EmailAddress VARCHAR(254) NULL,
+        Address VARCHAR(500) NOT NULL,
+        Status VARCHAR(20) NOT NULL DEFAULT ('Active')
+    );
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.tblProducts
+    (
+        ProductID INT IDENTITY(1,1) PRIMARY KEY,
+        ProductName VARCHAR(150) NOT NULL,
+        CategoryID INT NULL,
+        SupplierID INT NULL,
+        Price DECIMAL(10,2) NOT NULL DEFAULT (1.00),
+        CostPrice DECIMAL(10,2) NOT NULL DEFAULT (0),
+        StockQuantity DECIMAL(12,2) NOT NULL DEFAULT (0),
+        ReorderLevel DECIMAL(12,2) NOT NULL DEFAULT (0),
+        Size VARCHAR(100) NULL,
+        Unit VARCHAR(30) NULL,
+        PackSize VARCHAR(100) NULL,
+        ProductStatus VARCHAR(20) NOT NULL DEFAULT ('Active'),
+        Status VARCHAR(20) NOT NULL DEFAULT ('Active')
+    );
+END;");
+
                 // 1. tblUser: FullName & Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
@@ -262,13 +331,17 @@ BEGIN
         ADD CONSTRAINT CK_tblUser_Status CHECK ([Status] IN ('Active', 'Inactive'));
 END;");
 
-                // 1b. Seed starter Admin only when dbo.tblUser exists and has no rows yet
+                // 1b. Seed starter Admin using dynamic SQL so batch compilation never fails if tblUser is absent
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
-   AND NOT EXISTS (SELECT 1 FROM dbo.tblUser)
 BEGIN
-    INSERT INTO dbo.tblUser ([Username], [Password], [Role], [IsLocked], [FullName], [Status])
-    VALUES ('Admin', 'admin123', 'Admin', 0, 'Administrator', 'Active');
+    EXEC(N'
+        IF NOT EXISTS (SELECT 1 FROM dbo.tblUser)
+        BEGIN
+            INSERT INTO dbo.tblUser ([Username], [Password], [Role], [IsLocked], [FullName], [Status])
+            VALUES (''Admin'', ''admin123'', ''Admin'', 0, ''Administrator'', ''Active'');
+        END;
+    ');
 END;");
 
                 // 2. tblCategory: Status
