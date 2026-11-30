@@ -12,8 +12,36 @@ namespace BusinessLogic
             if (string.IsNullOrWhiteSpace(connectionString))
                 return;
 
+            EnsureDatabaseExists(connectionString);
+
             var db = new Database(connectionString);
             db.EnsureSchema();
+        }
+
+        private static void EnsureDatabaseExists(string connectionString)
+        {
+            var builder = new SqlConnectionStringBuilder(connectionString);
+            string targetDb = string.IsNullOrWhiteSpace(builder.InitialCatalog)
+                ? "CafetBahay"
+                : builder.InitialCatalog;
+
+            builder.InitialCatalog = "master";
+
+            using (var connection = new SqlConnection(builder.ConnectionString))
+            {
+                connection.Open();
+                string safeBracketName = targetDb.Replace("]", "]]");
+                string escapedLiteral = targetDb.Replace("'", "''");
+                string sql = $@"
+IF DB_ID(N'{escapedLiteral}') IS NULL
+BEGIN
+    CREATE DATABASE [{safeBracketName}];
+END;";
+                using (var command = new SqlCommand(sql, connection))
+                {
+                    command.ExecuteNonQuery();
+                }
+            }
         }
 
         public static void AdjustStockAndLogMovement(
@@ -30,7 +58,11 @@ namespace BusinessLogic
             if (string.IsNullOrWhiteSpace(connectionString))
                 throw new InvalidOperationException("Connection string is missing.");
 
+            EnsureDatabaseExists(connectionString);
+
             var db = new Database(connectionString);
+            db.EnsureSchema();
+
             using (SqlConnection connection = db.Open())
             using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.Serializable))
             {
@@ -52,23 +84,7 @@ namespace BusinessLogic
                     Database.Execute(
                         connection,
                         transaction,
-                        @"IF OBJECT_ID('dbo.StockMovements', 'U') IS NULL
-                          BEGIN
-                              CREATE TABLE dbo.StockMovements
-                              (
-                                  MovementId INT IDENTITY(1,1) PRIMARY KEY,
-                                  MovementDate DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-                                  ProductId INT NOT NULL,
-                                  ProductName NVARCHAR(150) NOT NULL,
-                                  MovementType NVARCHAR(50) NOT NULL,
-                                  QuantityDelta DECIMAL(18,2) NOT NULL,
-                                  QuantityChange NVARCHAR(50) NOT NULL,
-                                  Reason NVARCHAR(200) NOT NULL,
-                                  DoneBy NVARCHAR(100) NOT NULL
-                              );
-                          END;
-
-                          INSERT INTO dbo.StockMovements
+                        @"INSERT INTO dbo.StockMovements
                               (MovementDate, ProductId, ProductName, MovementType, QuantityDelta, QuantityChange, Reason, DoneBy)
                           VALUES
                               (@date, @prodId, @prodName, @type, @delta, @change, @reason, @doneBy);",
@@ -106,29 +122,17 @@ namespace BusinessLogic
             if (string.IsNullOrWhiteSpace(connectionString))
                 return dt;
 
+            EnsureDatabaseExists(connectionString);
+
             var db = new Database(connectionString);
+            db.EnsureSchema();
+
             using (SqlConnection connection = db.Open())
             {
                 DataTable rows = Database.Table(
                     connection,
                     null,
-                    @"IF OBJECT_ID('dbo.StockMovements', 'U') IS NULL
-                      BEGIN
-                          CREATE TABLE dbo.StockMovements
-                          (
-                              MovementId INT IDENTITY(1,1) PRIMARY KEY,
-                              MovementDate DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-                              ProductId INT NOT NULL,
-                              ProductName NVARCHAR(150) NOT NULL,
-                              MovementType NVARCHAR(50) NOT NULL,
-                              QuantityDelta DECIMAL(18,2) NOT NULL,
-                              QuantityChange NVARCHAR(50) NOT NULL,
-                              Reason NVARCHAR(200) NOT NULL,
-                              DoneBy NVARCHAR(100) NOT NULL
-                          );
-                      END;
-
-                      SELECT
+                    @"SELECT
                           CONVERT(varchar(16), MovementDate, 120) AS [Date],
                           ProductName AS [Product],
                           MovementType AS [Type],
@@ -334,53 +338,47 @@ BEGIN
     END;
 END;");
 
-                // 4. tblProducts: new columns, backfill, column sizes, defaults & check constraints
+                // 4a. tblProducts: Size, Unit, PackSize, ReorderLevel (each in its own batch)
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'Size') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblProducts ADD [Size] VARCHAR(100) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'Unit') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblProducts ADD [Unit] VARCHAR(30) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'PackSize') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblProducts ADD [PackSize] VARCHAR(100) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'ReorderLevel') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblProducts
+        ADD [ReorderLevel] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_tblProducts_ReorderLevel DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                // 4b. tblProducts: constraints and defaults
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
 BEGIN
-    IF COL_LENGTH('dbo.tblProducts', 'Size') IS NULL
-        ALTER TABLE dbo.tblProducts ADD [Size] VARCHAR(100) NULL;
-
-    IF COL_LENGTH('dbo.tblProducts', 'Unit') IS NULL
-        ALTER TABLE dbo.tblProducts ADD [Unit] VARCHAR(30) NULL;
-
-    IF COL_LENGTH('dbo.tblProducts', 'PackSize') IS NULL
-        ALTER TABLE dbo.tblProducts ADD [PackSize] VARCHAR(100) NULL;
-
-    IF COL_LENGTH('dbo.tblProducts', 'ReorderLevel') IS NULL
-        ALTER TABLE dbo.tblProducts
-            ADD [ReorderLevel] DECIMAL(12,2) NOT NULL
-                CONSTRAINT DF_tblProducts_ReorderLevel DEFAULT (0);
-
-    IF COL_LENGTH('dbo.tblProducts', 'ProductName') IS NOT NULL
-    BEGIN
-        UPDATE dbo.tblProducts
-        SET [ProductName] = 'Unnamed Product'
-        WHERE [ProductName] IS NULL OR LTRIM(RTRIM([ProductName])) = '';
-
-        ALTER TABLE dbo.tblProducts ALTER COLUMN [ProductName] VARCHAR(150) NOT NULL;
-    END;
-
-    IF COL_LENGTH('dbo.tblProducts', 'Price') IS NOT NULL
-    BEGIN
-        UPDATE dbo.tblProducts
-        SET [Price] = 1.00
-        WHERE [Price] IS NULL OR [Price] <= 0;
-
-        ALTER TABLE dbo.tblProducts ALTER COLUMN [Price] DECIMAL(10,2) NOT NULL;
-
-        IF OBJECT_ID('dbo.CK_tblProducts_Price', 'C') IS NULL
-            ALTER TABLE dbo.tblProducts
-                ADD CONSTRAINT CK_tblProducts_Price CHECK ([Price] > 0);
-    END;
-
     IF COL_LENGTH('dbo.tblProducts', 'StockQuantity') IS NOT NULL
     BEGIN
         UPDATE dbo.tblProducts
         SET [StockQuantity] = 0
         WHERE [StockQuantity] IS NULL OR [StockQuantity] < 0;
-
-        ALTER TABLE dbo.tblProducts ALTER COLUMN [StockQuantity] DECIMAL(12,2) NOT NULL;
 
         IF OBJECT_ID('dbo.DF_tblProducts_StockQuantity', 'D') IS NULL
             ALTER TABLE dbo.tblProducts
@@ -396,8 +394,6 @@ BEGIN
         UPDATE dbo.tblProducts
         SET [ProductStatus] = 'Active'
         WHERE [ProductStatus] IS NULL OR LTRIM(RTRIM([ProductStatus])) = '';
-
-        ALTER TABLE dbo.tblProducts ALTER COLUMN [ProductStatus] VARCHAR(20) NOT NULL;
 
         IF OBJECT_ID('dbo.DF_tblProducts_ProductStatus', 'D') IS NULL
             ALTER TABLE dbo.tblProducts
@@ -457,6 +453,24 @@ IF OBJECT_ID('dbo.SaleItems', 'U') IS NOT NULL
 BEGIN
     ALTER TABLE dbo.SaleItems
         ADD CONSTRAINT CK_SaleItems_UnitCost CHECK ([UnitCost] >= 0);
+END;");
+
+                // 6. StockMovements table for persistent stock-in and adjustment history
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.StockMovements', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.StockMovements
+    (
+        MovementId INT IDENTITY(1,1) PRIMARY KEY,
+        MovementDate DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        ProductId INT NOT NULL,
+        ProductName NVARCHAR(150) NOT NULL,
+        MovementType NVARCHAR(50) NOT NULL,
+        QuantityDelta DECIMAL(18,2) NOT NULL,
+        QuantityChange NVARCHAR(50) NOT NULL,
+        Reason NVARCHAR(200) NOT NULL,
+        DoneBy NVARCHAR(100) NOT NULL
+    );
 END;");
             }
         }
