@@ -8,7 +8,7 @@ namespace UI
         public AdminDashboard()
         {
             InitializeComponent();
-
+            btnDashboard.Click += btnDashboard_Click;
         }
 
         protected override void OnShown(EventArgs e)
@@ -19,6 +19,7 @@ namespace UI
             {
                 // Confirms the signed-in account is still an Admin.
                 AppServices.Users.GetAll();
+                ShowPage(new ucDashboard());
             }
             catch (Exception ex)
             {
@@ -30,16 +31,17 @@ namespace UI
         private void ShowPage(UserControl page)
         {
             pnlContent.Controls.Clear();
-
             page.Dock = DockStyle.Fill;
             pnlContent.Controls.Add(page);
-
             page.Show();
         }
 
-        private void btnSupplier_Click(
-            object sender,
-            EventArgs e)
+        private void btnDashboard_Click(object sender, EventArgs e)
+        {
+            ShowPage(new ucDashboard());
+        }
+
+        private void btnSupplier_Click(object sender, EventArgs e)
         {
             ShowPage(new ucSupplier());
         }
@@ -69,14 +71,14 @@ namespace UI
             ShowPage(new ucProductSearch());
         }
 
-        private void btnLogout_Click(object sender, EventArgs e)
-        {
-            this.Close();
-        }
-
         private void btnSalesReport_Click(object sender, EventArgs e)
         {
             ShowPage(new ucSalesReport());
+        }
+
+        private void btnLogout_Click(object sender, EventArgs e)
+        {
+            this.Close();
         }
     }
 }

@@ -7,42 +7,48 @@ namespace UI
 {
     public partial class ucSupplier : UserControl
     {
-        private bool isEditMode = false;
-        private int currentSupplierId = 0;
+        private DataTable _supplierTable;
 
         public ucSupplier()
         {
             InitializeComponent();
+            ConfigureGrid();
+            WireEvents();
+            LoadSuppliers();
+        }
 
-            cmbStatus.Items.Clear();
-            cmbStatus.Items.Add("Active");
-            cmbStatus.Items.Add("Inactive");
-
+        private void ConfigureGrid()
+        {
             dtgSupplierItems.AutoGenerateColumns = false;
+            dtgSupplierItems.ReadOnly = true;
             dtgSupplierItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dtgSupplierItems.MultiSelect = false;
+        }
 
-            LoadSuppliers();
-            ResetToAddMode();
-            // Extra required admin actions without changing the designer.
-            var extra = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 37 };
-            UiToolkit.Button(extra, "Deactivate", () => {
-                int id = UiToolkit.Id(UiToolkit.Selected(dtgSupplierItems));
-                AppServices.Suppliers.Deactivate(id); LoadSuppliers(); ResetToAddMode();
-            });
-            UiToolkit.Button(extra, "Delete", () => {
-                int id = UiToolkit.Id(UiToolkit.Selected(dtgSupplierItems));
-                if(MessageBox.Show("Delete this supplier?", "Confirm", MessageBoxButtons.YesNo) == DialogResult.Yes)
-                { AppServices.Suppliers.Delete(id); LoadSuppliers(); ResetToAddMode(); }
-            });
-            pnlAddItem.Controls.Add(extra);
+        private void WireEvents()
+        {
+            btnAddSupplier.Click += (s, e) => OpenAddSupplierForm();
+            btnClearSearch.Click += (s, e) =>
+            {
+                txtSearch.Clear();
+                ApplyFilter();
+                dtgSupplierItems.ClearSelection();
+            };
+            txtSearch.TextChanged += (s, e) => ApplyFilter();
+            chkShowArchived.CheckedChanged += (s, e) => ApplyFilter();
+            dtgSupplierItems.CellContentClick += DtgSupplierItems_CellContentClick;
+            dtgSupplierItems.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0) OpenEditSupplierForm(e.RowIndex);
+            };
         }
 
         private void LoadSuppliers()
         {
             try
             {
-                dtgSupplierItems.DataSource = AppServices.Suppliers.GetAll();
+                _supplierTable = AppServices.Suppliers.GetAll();
+                ApplyFilter();
             }
             catch (Exception ex)
             {
@@ -50,179 +56,143 @@ namespace UI
             }
         }
 
-        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        private void ApplyFilter()
         {
-            if (keyData == Keys.Enter)
+            if (_supplierTable == null) return;
+
+            DataView view = _supplierTable.DefaultView;
+            string keyword = txtSearch.Text.Trim().Replace("'", "''");
+
+            string statusFilter = chkShowArchived.Checked
+                ? ""
+                : "([Status] IS NULL OR [Status] <> 'Inactive')";
+
+            string searchFilter = "";
+            if (!string.IsNullOrEmpty(keyword))
             {
-                if (this.ActiveControl != null && pnlAddItem.Contains(this.ActiveControl) && !(this.ActiveControl is Button))
-                {
-                    this.SelectNextControl(this.ActiveControl, true, true, true, true);
-                    return true;
-                }
+                searchFilter = $"([SupplierName] LIKE '%{keyword}%' OR " +
+                               $"[ProductsSupplied] LIKE '%{keyword}%' OR " +
+                               $"[ContactPerson] LIKE '%{keyword}%' OR " +
+                               $"[ContactNumber] LIKE '%{keyword}%' OR " +
+                               $"[Email] LIKE '%{keyword}%' OR " +
+                               $"[Address] LIKE '%{keyword}%')";
             }
-            return base.ProcessCmdKey(ref msg, keyData);
-        }
 
-        private void SetFieldsReadOnly(bool isReadOnly)
-        {
-            txtSupplierName.ReadOnly = isReadOnly;
-            txtContactPerson.ReadOnly = isReadOnly;
-            txtPhoneSupplier.ReadOnly = isReadOnly;
-            txtEmailSuppiler.ReadOnly = isReadOnly;
-            txtSupplierAddress.ReadOnly = isReadOnly;
-            txtSupplierNotesRemarks.ReadOnly = isReadOnly;
-            txtProductSupplied.ReadOnly = isReadOnly;
+            if (!string.IsNullOrEmpty(statusFilter) && !string.IsNullOrEmpty(searchFilter))
+                view.RowFilter = $"{statusFilter} AND {searchFilter}";
+            else if (!string.IsNullOrEmpty(statusFilter))
+                view.RowFilter = statusFilter;
+            else
+                view.RowFilter = searchFilter;
 
-            cmbStatus.Enabled = !isReadOnly;
-
-            if (btnSaveChanges != null) btnSaveChanges.Visible = !isReadOnly;
-            if (btnCancel != null) btnCancel.Visible = !isReadOnly;
-        }
-
-        private void ResetToAddMode()
-        {
-            isEditMode = false;
-            currentSupplierId = 0;
-            lblAddOrEdit.Text = "Add Supplier";
-
-            SetFieldsReadOnly(false);
-
-            txtSupplierName.Clear();
-            txtContactPerson.Clear();
-            txtPhoneSupplier.Clear();
-            txtEmailSuppiler.Clear();
-            txtSupplierAddress.Clear();
-            txtSupplierNotesRemarks.Clear();
-            txtProductSupplied.Clear();
-            cmbStatus.SelectedIndex = -1;
-
+            dtgSupplierItems.DataSource = view;
             dtgSupplierItems.ClearSelection();
-            pnlAddItem.Visible = true;
         }
 
-        private void PopulateFieldsFromSelectedRow()
+        private static string GetColumnValue(DataRowView rowView, params string[] candidates)
         {
-           
-            if (dtgSupplierItems.CurrentRow != null && !dtgSupplierItems.CurrentRow.IsNewRow)
+            if (rowView?.Row?.Table == null) return string.Empty;
+
+            foreach (string col in candidates)
             {
-                var rowView = dtgSupplierItems.CurrentRow.DataBoundItem as DataRowView;
-                if (rowView != null)
+                if (rowView.Row.Table.Columns.Contains(col) && rowView[col] != DBNull.Value)
+                    return rowView[col].ToString();
+            }
+
+            return string.Empty;
+        }
+
+        private static int GetIdValue(DataRowView rowView)
+        {
+            if (rowView?.Row?.Table == null) return 0;
+
+            foreach (string col in new[] { "Id", "SupplierID", "SupplierId", "ID" })
+            {
+                if (rowView.Row.Table.Columns.Contains(col) && rowView[col] != DBNull.Value &&
+                    int.TryParse(rowView[col].ToString(), out int id))
                 {
-                    currentSupplierId = Convert.ToInt32(rowView["Id"]);
-                    txtSupplierName.Text = rowView["SupplierName"]?.ToString();
-                    txtProductSupplied.Text = rowView["ProductsSupplied"]?.ToString();
-                    txtContactPerson.Text = rowView["ContactPerson"]?.ToString();
-                    txtPhoneSupplier.Text = rowView["ContactNumber"]?.ToString();
-                    txtEmailSuppiler.Text = rowView["Email"]?.ToString();
-                    txtSupplierAddress.Text = rowView["Address"]?.ToString();
-                    cmbStatus.Text = rowView["Status"]?.ToString();
-                    txtSupplierNotesRemarks.Text = rowView["Notes"]?.ToString();
+                    return id;
+                }
+            }
+
+            return 0;
+        }
+
+        private void DtgSupplierItems_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            if (dtgSupplierItems.Columns[e.ColumnIndex].Name == colEditAction.Name)
+            {
+                OpenEditSupplierForm(e.RowIndex);
+            }
+        }
+
+        private void OpenAddSupplierForm()
+        {
+            using (var form = new SupplierForm())
+            {
+                if (form.ShowDialog(this) == DialogResult.OK && form.ResultSupplier != null)
+                {
+                    try
+                    {
+                        AppServices.Suppliers.Add(form.ResultSupplier);
+                        LoadSuppliers();
+                        MessageBox.Show(this, "New supplier added successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(this, "Error saving supplier: " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
                 }
             }
         }
-        
 
-        private void dtgSupplierItems_CellClick(object sender, DataGridViewCellEventArgs e)
+        private void OpenEditSupplierForm(int rowIndex)
         {
-            if (e.RowIndex >= 0 && dtgSupplierItems.CurrentRow != null && !dtgSupplierItems.CurrentRow.IsNewRow)
-            {
-                isEditMode = false;
-                lblAddOrEdit.Text = "View Supplier";
+            if (rowIndex < 0 || rowIndex >= dtgSupplierItems.Rows.Count) return;
 
-                PopulateFieldsFromSelectedRow();
-                SetFieldsReadOnly(true);
-            }
-        }
-
-        private void btnEditSupplier_Click(object sender, EventArgs e)
-        {
-            if (dtgSupplierItems.CurrentRow == null || dtgSupplierItems.CurrentRow.IsNewRow)
+            if (dtgSupplierItems.Rows[rowIndex].DataBoundItem is DataRowView rowView)
             {
-                MessageBox.Show("Please select a supplier from the list to edit.", "Selection Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            isEditMode = true;
-            lblAddOrEdit.Text = "Edit Supplier";
-
-            PopulateFieldsFromSelectedRow();
-            SetFieldsReadOnly(false);
-
-            txtSupplierName.Focus();
-            txtSupplierName.SelectAll();
-        }
-
-        private void btnSaveChanges_Click(object sender, EventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(txtSupplierName.Text))
-            {
-                MessageBox.Show("Please enter the Supplier Name.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtSupplierName.Focus();
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(txtContactPerson.Text))
-            {
-                MessageBox.Show("Please enter the Contact Person.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtContactPerson.Focus();
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(txtPhoneSupplier.Text))
-            {
-                MessageBox.Show("Please enter the Phone Number.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtPhoneSupplier.Focus();
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(txtEmailSuppiler.Text))
-            {
-                MessageBox.Show("Please enter the Email Address.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtEmailSuppiler.Focus();
-                return;
-            }
-            if (cmbStatus.SelectedIndex == -1 || string.IsNullOrWhiteSpace(cmbStatus.Text))
-            {
-                MessageBox.Show("Please select a Status.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                cmbStatus.Focus();
-                return;
-            }
-
-            try
-            {
-                var supplier = new Supplier
+                int id = GetIdValue(rowView);
+                if (id <= 0)
                 {
-                    Id = currentSupplierId,
-                    Name = txtSupplierName.Text.Trim(),
-                    ProductsSupplied = txtProductSupplied.Text.Trim(),
-                    ContactPerson = txtContactPerson.Text.Trim(),
-                    ContactNumber = txtPhoneSupplier.Text.Trim(),
-                    Email = txtEmailSuppiler.Text.Trim(),
-                    Address = txtSupplierAddress.Text.Trim(),
-                    Status = cmbStatus.Text.Trim(),
-                    Notes = txtSupplierNotesRemarks.Text.Trim()
-                }; 
-
-                if (isEditMode)
-                {
-                    AppServices.Suppliers.Update(supplier);
-                    MessageBox.Show("Supplier updated successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                else
-                {
-                    AppServices.Suppliers.Add(supplier);
-                    MessageBox.Show("New supplier added successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(this, "Select a valid supplier record.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
 
-                LoadSuppliers();
-                ResetToAddMode();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "Error saving supplier: " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
+                string status = GetColumnValue(rowView, "Status");
+                var existing = new Supplier
+                {
+                    Id = id,
+                    Name = GetColumnValue(rowView, "SupplierName", "Name"),
+                    ProductsSupplied = GetColumnValue(rowView, "ProductsSupplied", "ProductSupplied"),
+                    ContactPerson = GetColumnValue(rowView, "ContactPerson"),
+                    ContactNumber = GetColumnValue(rowView, "ContactNumber", "Phone"),
+                    Email = GetColumnValue(rowView, "Email"),
+                    Address = GetColumnValue(rowView, "Address"),
+                    Status = string.IsNullOrWhiteSpace(status) ? "Active" : status,
+                    Notes = GetColumnValue(rowView, "Notes", "Notes/Remarks(Optional)")
+                };
 
-        private void btnCancel_Click_1(object sender, EventArgs e)
-        {
-            ResetToAddMode();
+                using (var form = new SupplierForm(existing))
+                {
+                    if (form.ShowDialog(this) == DialogResult.OK && form.ResultSupplier != null)
+                    {
+                        try
+                        {
+                            form.ResultSupplier.Id = id;
+                            AppServices.Suppliers.Update(form.ResultSupplier);
+                            LoadSuppliers();
+                            MessageBox.Show(this, "Supplier updated successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show(this, "Error updating supplier: " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
+                    }
+                }
+            }
         }
     }
 }
