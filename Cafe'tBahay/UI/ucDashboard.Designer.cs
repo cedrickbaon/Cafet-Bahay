@@ -24,13 +24,16 @@
             lblLowUnit = new Label();
             lblLowCount = new Label();
             lblLowCaption = new Label();
+            pnlKpiProfit = new Panel();
+            cmbProfitFilter = new ComboBox();
+            lblProfitCompare = new Label();
+            lblProfitValue = new Label();
+            lblProfitCaption = new Label();
             pnlKpiTx = new Panel();
-            lblTxSub = new Label();
             lblTxUnit = new Label();
             lblTxCount = new Label();
             lblTxCaption = new Label();
             pnlKpiSales = new Panel();
-            lblSalesCompare = new Label();
             lblSalesValue = new Label();
             lblSalesCaption = new Label();
             pnlTopProductsCard = new Panel();
@@ -46,6 +49,7 @@
             lblLowStockTitle = new Label();
             pnlKpiRow.SuspendLayout();
             pnlKpiLow.SuspendLayout();
+            pnlKpiProfit.SuspendLayout();
             pnlKpiTx.SuspendLayout();
             pnlKpiSales.SuspendLayout();
             pnlTopProductsCard.SuspendLayout();
@@ -58,6 +62,7 @@
             pnlKpiRow.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             pnlKpiRow.BackColor = Color.Transparent;
             pnlKpiRow.Controls.Add(pnlKpiLow);
+            pnlKpiRow.Controls.Add(pnlKpiProfit);
             pnlKpiRow.Controls.Add(pnlKpiTx);
             pnlKpiRow.Controls.Add(pnlKpiSales);
             pnlKpiRow.Location = new Point(24, 16);
@@ -73,17 +78,17 @@
             pnlKpiLow.Controls.Add(lblLowUnit);
             pnlKpiLow.Controls.Add(lblLowCount);
             pnlKpiLow.Controls.Add(lblLowCaption);
-            pnlKpiLow.Location = new Point(754, 0);
+            pnlKpiLow.Location = new Point(842, 0);
             pnlKpiLow.Name = "pnlKpiLow";
-            pnlKpiLow.Size = new Size(358, 136);
-            pnlKpiLow.TabIndex = 2;
+            pnlKpiLow.Size = new Size(270, 136);
+            pnlKpiLow.TabIndex = 3;
             // 
             // lnkReviewLow
             // 
             lnkReviewLow.AutoSize = true;
             lnkReviewLow.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lnkReviewLow.LinkColor = Color.FromArgb(27, 40, 56);
-            lnkReviewLow.Location = new Point(278, 98);
+            lnkReviewLow.Location = new Point(190, 98);
             lnkReviewLow.Name = "lnkReviewLow";
             lnkReviewLow.Size = new Size(66, 17);
             lnkReviewLow.TabIndex = 4;
@@ -95,7 +100,7 @@
             lblLowSub.AutoSize = true;
             lblLowSub.Font = new Font("Segoe UI", 8.5F);
             lblLowSub.ForeColor = Color.FromArgb(100, 116, 139);
-            lblLowSub.Location = new Point(20, 98);
+            lblLowSub.Location = new Point(18, 98);
             lblLowSub.Name = "lblLowSub";
             lblLowSub.Size = new Size(174, 17);
             lblLowSub.TabIndex = 3;
@@ -106,7 +111,7 @@
             lblLowUnit.AutoSize = true;
             lblLowUnit.Font = new Font("Segoe UI", 10.5F);
             lblLowUnit.ForeColor = Color.FromArgb(100, 116, 139);
-            lblLowUnit.Location = new Point(57, 59);
+            lblLowUnit.Location = new Point(55, 59);
             lblLowUnit.Name = "lblLowUnit";
             lblLowUnit.Size = new Size(48, 21);
             lblLowUnit.TabIndex = 2;
@@ -117,7 +122,7 @@
             lblLowCount.AutoSize = true;
             lblLowCount.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
             lblLowCount.ForeColor = Color.FromArgb(120, 25, 20);
-            lblLowCount.Location = new Point(18, 46);
+            lblLowCount.Location = new Point(16, 46);
             lblLowCount.Name = "lblLowCount";
             lblLowCount.Size = new Size(35, 41);
             lblLowCount.TabIndex = 1;
@@ -128,41 +133,84 @@
             lblLowCaption.AutoSize = true;
             lblLowCaption.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lblLowCaption.ForeColor = Color.FromArgb(100, 116, 139);
-            lblLowCaption.Location = new Point(20, 16);
+            lblLowCaption.Location = new Point(18, 16);
             lblLowCaption.Name = "lblLowCaption";
             lblLowCaption.Size = new Size(126, 17);
             lblLowCaption.TabIndex = 0;
             lblLowCaption.Text = "LOW-STOCK ITEMS";
             // 
+            // pnlKpiProfit
+            // 
+            pnlKpiProfit.BackColor = Color.White;
+            pnlKpiProfit.Controls.Add(cmbProfitFilter);
+            pnlKpiProfit.Controls.Add(lblProfitCompare);
+            pnlKpiProfit.Controls.Add(lblProfitValue);
+            pnlKpiProfit.Controls.Add(lblProfitCaption);
+            pnlKpiProfit.Location = new Point(562, 0);
+            pnlKpiProfit.Name = "pnlKpiProfit";
+            pnlKpiProfit.Size = new Size(270, 136);
+            pnlKpiProfit.TabIndex = 2;
+            // 
+            // cmbProfitFilter
+            // 
+            cmbProfitFilter.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbProfitFilter.Font = new Font("Segoe UI", 8F);
+            cmbProfitFilter.FormattingEnabled = true;
+            cmbProfitFilter.Items.AddRange(new object[] { "All Time", "Today", "This Week", "This Month", "This Year" });
+            cmbProfitFilter.Location = new Point(150, 12);
+            cmbProfitFilter.Name = "cmbProfitFilter";
+            cmbProfitFilter.Size = new Size(106, 23);
+            cmbProfitFilter.TabIndex = 3;
+            // 
+            // lblProfitCompare
+            // 
+            lblProfitCompare.AutoSize = true;
+            lblProfitCompare.Font = new Font("Segoe UI", 8.5F);
+            lblProfitCompare.ForeColor = Color.FromArgb(100, 116, 139);
+            lblProfitCompare.Location = new Point(18, 98);
+            lblProfitCompare.Name = "lblProfitCompare";
+            lblProfitCompare.Size = new Size(0, 17);
+            lblProfitCompare.TabIndex = 2;
+            // 
+            // lblProfitValue
+            // 
+            lblProfitValue.AutoSize = true;
+            lblProfitValue.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
+            lblProfitValue.ForeColor = Color.FromArgb(22, 101, 52);
+            lblProfitValue.Location = new Point(16, 46);
+            lblProfitValue.Name = "lblProfitValue";
+            lblProfitValue.Size = new Size(96, 41);
+            lblProfitValue.TabIndex = 1;
+            lblProfitValue.Text = "₱0.00";
+            // 
+            // lblProfitCaption
+            // 
+            lblProfitCaption.AutoSize = true;
+            lblProfitCaption.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            lblProfitCaption.ForeColor = Color.FromArgb(100, 116, 139);
+            lblProfitCaption.Location = new Point(18, 16);
+            lblProfitCaption.Name = "lblProfitCaption";
+            lblProfitCaption.Size = new Size(53, 17);
+            lblProfitCaption.TabIndex = 0;
+            lblProfitCaption.Text = "PROFIT";
+            // 
             // pnlKpiTx
             // 
             pnlKpiTx.BackColor = Color.White;
-            pnlKpiTx.Controls.Add(lblTxSub);
             pnlKpiTx.Controls.Add(lblTxUnit);
             pnlKpiTx.Controls.Add(lblTxCount);
             pnlKpiTx.Controls.Add(lblTxCaption);
-            pnlKpiTx.Location = new Point(377, 0);
+            pnlKpiTx.Location = new Point(282, 0);
             pnlKpiTx.Name = "pnlKpiTx";
-            pnlKpiTx.Size = new Size(358, 136);
+            pnlKpiTx.Size = new Size(270, 136);
             pnlKpiTx.TabIndex = 1;
-            // 
-            // lblTxSub
-            // 
-            lblTxSub.AutoSize = true;
-            lblTxSub.Font = new Font("Segoe UI", 8.5F);
-            lblTxSub.ForeColor = Color.FromArgb(100, 116, 139);
-            lblTxSub.Location = new Point(20, 98);
-            lblTxSub.Name = "lblTxSub";
-            lblTxSub.Size = new Size(224, 17);
-            lblTxSub.TabIndex = 3;
-            lblTxSub.Text = "0 completed • 0 pending • Avg ₱0.00";
             // 
             // lblTxUnit
             // 
             lblTxUnit.AutoSize = true;
             lblTxUnit.Font = new Font("Segoe UI", 10.5F);
             lblTxUnit.ForeColor = Color.FromArgb(100, 116, 139);
-            lblTxUnit.Location = new Point(57, 59);
+            lblTxUnit.Location = new Point(55, 59);
             lblTxUnit.Name = "lblTxUnit";
             lblTxUnit.Size = new Size(55, 21);
             lblTxUnit.TabIndex = 2;
@@ -173,7 +221,7 @@
             lblTxCount.AutoSize = true;
             lblTxCount.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
             lblTxCount.ForeColor = Color.FromArgb(17, 24, 39);
-            lblTxCount.Location = new Point(18, 46);
+            lblTxCount.Location = new Point(16, 46);
             lblTxCount.Name = "lblTxCount";
             lblTxCount.Size = new Size(35, 41);
             lblTxCount.TabIndex = 1;
@@ -184,7 +232,7 @@
             lblTxCaption.AutoSize = true;
             lblTxCaption.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lblTxCaption.ForeColor = Color.FromArgb(100, 116, 139);
-            lblTxCaption.Location = new Point(20, 16);
+            lblTxCaption.Location = new Point(18, 16);
             lblTxCaption.Name = "lblTxCaption";
             lblTxCaption.Size = new Size(154, 17);
             lblTxCaption.TabIndex = 0;
@@ -193,31 +241,19 @@
             // pnlKpiSales
             // 
             pnlKpiSales.BackColor = Color.White;
-            pnlKpiSales.Controls.Add(lblSalesCompare);
             pnlKpiSales.Controls.Add(lblSalesValue);
             pnlKpiSales.Controls.Add(lblSalesCaption);
             pnlKpiSales.Location = new Point(0, 0);
             pnlKpiSales.Name = "pnlKpiSales";
-            pnlKpiSales.Size = new Size(358, 136);
+            pnlKpiSales.Size = new Size(270, 136);
             pnlKpiSales.TabIndex = 0;
-            // 
-            // lblSalesCompare
-            // 
-            lblSalesCompare.AutoSize = true;
-            lblSalesCompare.Font = new Font("Segoe UI", 8.5F);
-            lblSalesCompare.ForeColor = Color.FromArgb(100, 116, 139);
-            lblSalesCompare.Location = new Point(20, 98);
-            lblSalesCompare.Name = "lblSalesCompare";
-            lblSalesCompare.Size = new Size(119, 17);
-            lblSalesCompare.TabIndex = 2;
-            lblSalesCompare.Text = "vs. ₱0.00 yesterday";
             // 
             // lblSalesValue
             // 
             lblSalesValue.AutoSize = true;
             lblSalesValue.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
             lblSalesValue.ForeColor = Color.FromArgb(17, 24, 39);
-            lblSalesValue.Location = new Point(18, 46);
+            lblSalesValue.Location = new Point(16, 46);
             lblSalesValue.Name = "lblSalesValue";
             lblSalesValue.Size = new Size(96, 41);
             lblSalesValue.TabIndex = 1;
@@ -228,7 +264,7 @@
             lblSalesCaption.AutoSize = true;
             lblSalesCaption.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lblSalesCaption.ForeColor = Color.FromArgb(100, 116, 139);
-            lblSalesCaption.Location = new Point(20, 16);
+            lblSalesCaption.Location = new Point(18, 16);
             lblSalesCaption.Name = "lblSalesCaption";
             lblSalesCaption.Size = new Size(148, 17);
             lblSalesCaption.TabIndex = 0;
@@ -385,6 +421,8 @@
             pnlKpiRow.ResumeLayout(false);
             pnlKpiLow.ResumeLayout(false);
             pnlKpiLow.PerformLayout();
+            pnlKpiProfit.ResumeLayout(false);
+            pnlKpiProfit.PerformLayout();
             pnlKpiTx.ResumeLayout(false);
             pnlKpiTx.PerformLayout();
             pnlKpiSales.ResumeLayout(false);
@@ -403,12 +441,15 @@
         private System.Windows.Forms.Panel pnlKpiSales;
         private System.Windows.Forms.Label lblSalesCaption;
         private System.Windows.Forms.Label lblSalesValue;
-        private System.Windows.Forms.Label lblSalesCompare;
         private System.Windows.Forms.Panel pnlKpiTx;
         private System.Windows.Forms.Label lblTxCaption;
         private System.Windows.Forms.Label lblTxCount;
         private System.Windows.Forms.Label lblTxUnit;
-        private System.Windows.Forms.Label lblTxSub;
+        private System.Windows.Forms.Panel pnlKpiProfit;
+        private System.Windows.Forms.Label lblProfitCaption;
+        private System.Windows.Forms.Label lblProfitValue;
+        private System.Windows.Forms.Label lblProfitCompare;
+        private System.Windows.Forms.ComboBox cmbProfitFilter;
         private System.Windows.Forms.Panel pnlKpiLow;
         private System.Windows.Forms.Label lblLowCaption;
         private System.Windows.Forms.Label lblLowCount;

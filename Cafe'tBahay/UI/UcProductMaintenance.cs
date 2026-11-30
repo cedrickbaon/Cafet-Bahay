@@ -170,6 +170,7 @@ namespace UI
                 Size = GetStr(row, "Size"),
                 Unit = GetStr(row, "Unit"),
                 PackSize = GetStr(row, "PackSize"),
+                CostPrice = HasColumn(row, "CostPrice") && row["CostPrice"] != DBNull.Value ? Convert.ToDecimal(row["CostPrice"]) : 0m,
                 Price = HasColumn(row, "Price") && row["Price"] != DBNull.Value ? Convert.ToDecimal(row["Price"]) : 0m,
                 StockQuantity = HasColumn(row, "StockQuantity") && row["StockQuantity"] != DBNull.Value ? Convert.ToDecimal(row["StockQuantity"]) : 0m,
                 ReorderLevel = HasColumn(row, "ReorderLevel") && row["ReorderLevel"] != DBNull.Value ? Convert.ToDecimal(row["ReorderLevel"]) : 0m,

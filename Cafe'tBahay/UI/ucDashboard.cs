@@ -26,7 +26,30 @@ namespace UI
         public ucDashboard()
         {
             InitializeComponent();
+            InitializeProfitFilter();
             WireEvents();
+        }
+
+        private void InitializeProfitFilter()
+        {
+            if (cmbProfitFilter.Items.Count == 0)
+            {
+                cmbProfitFilter.Items.AddRange(new object[]
+                {
+                    "All Time",
+                    "Today",
+                    "This Week",
+                    "This Month",
+                    "This Year"
+                });
+            }
+
+            if (cmbProfitFilter.SelectedIndex < 0)
+            {
+                cmbProfitFilter.SelectedItem = "All Time";
+                if (cmbProfitFilter.SelectedIndex < 0 && cmbProfitFilter.Items.Count > 0)
+                    cmbProfitFilter.SelectedIndex = 0;
+            }
         }
 
         private void WireEvents()
@@ -37,6 +60,7 @@ namespace UI
                 if (this.Visible && this.IsHandleCreated)
                     UiToolkit.Safe(RefreshDashboard);
             };
+            cmbProfitFilter.SelectedIndexChanged += (s, e) => UiToolkit.Safe(LoadProfitKpi);
             cmbCategoryFilter.SelectedIndexChanged += (s, e) => UiToolkit.Safe(LoadTopSellingGrid);
             btnToggleCritical.Click += BtnToggleCritical_Click;
             lnkReviewLow.LinkClicked += (s, e) => ReviewLowStockClicked?.Invoke(this, EventArgs.Empty);
@@ -44,8 +68,11 @@ namespace UI
 
         public void RefreshDashboard()
         {
+            InitializeProfitFilter();
+
             DashboardSummaryModel summary = _dashboardService.GetDashboardSummary();
             LoadKpiSummary(summary);
+            LoadProfitKpi();
 
             List<TopSellingProductModel> allProducts = _dashboardService.GetTopSellingProducts("All Categories");
             LoadCategories(allProducts);
@@ -55,26 +82,26 @@ namespace UI
             LoadLowStockAlerts(lowStockItems);
         }
 
+        private void LoadProfitKpi()
+        {
+            string period = cmbProfitFilter.SelectedItem?.ToString() ?? "All Time";
+            decimal profit = _dashboardService.GetProfitForPeriod(period);
+
+            lblProfitValue.Text = profit.ToString("C2", _phCulture);
+            lblProfitValue.ForeColor = profit < 0m
+                ? Color.FromArgb(185, 28, 28)
+                : Color.FromArgb(22, 101, 52);
+
+            lblProfitCompare.Text = string.Empty;
+        }
+
         private void LoadKpiSummary(DashboardSummaryModel summary)
         {
             if (summary == null) return;
 
             lblSalesValue.Text = summary.TodaySales.ToString("C2", _phCulture);
 
-            if (summary.YesterdaySales > 0)
-            {
-                decimal diffPct = ((summary.TodaySales - summary.YesterdaySales) / summary.YesterdaySales) * 100m;
-                string sign = diffPct >= 0 ? "+" : "";
-                lblSalesCompare.Text = $"vs. {summary.YesterdaySales.ToString("C2", _phCulture)} yesterday ({sign}{diffPct:0.0}%)";
-            }
-            else
-            {
-                lblSalesCompare.Text = $"vs. {summary.YesterdaySales.ToString("C2", _phCulture)} yesterday";
-            }
-
             lblTxCount.Text = summary.TransactionsToday.ToString();
-            decimal avgOrder = summary.TransactionsToday > 0 ? summary.TodaySales / summary.TransactionsToday : 0m;
-            lblTxSub.Text = $"{summary.CompletedOrders} completed • {summary.PendingOrders} pending • Avg {avgOrder.ToString("C2", _phCulture)}";
 
             lblLowCount.Text = summary.LowStockCount.ToString();
             int belowThreshold = Math.Max(0, summary.LowStockCount - summary.CriticalStockCount);
@@ -143,7 +170,25 @@ namespace UI
                 dgvTopProducts.Columns["UnitsSold"].HeaderText = "Units Sold";
 
             if (dgvTopProducts.Columns.Contains("TotalRevenue"))
+            {
                 dgvTopProducts.Columns["TotalRevenue"].HeaderText = "Total Revenue";
+                dgvTopProducts.Columns["TotalRevenue"].DefaultCellStyle.Format = "C2";
+                dgvTopProducts.Columns["TotalRevenue"].DefaultCellStyle.FormatProvider = _phCulture;
+            }
+
+            if (dgvTopProducts.Columns.Contains("TotalCost"))
+            {
+                dgvTopProducts.Columns["TotalCost"].HeaderText = "Total Cost";
+                dgvTopProducts.Columns["TotalCost"].DefaultCellStyle.Format = "C2";
+                dgvTopProducts.Columns["TotalCost"].DefaultCellStyle.FormatProvider = _phCulture;
+            }
+
+            if (dgvTopProducts.Columns.Contains("TotalProfit"))
+            {
+                dgvTopProducts.Columns["TotalProfit"].HeaderText = "Net Profit";
+                dgvTopProducts.Columns["TotalProfit"].DefaultCellStyle.Format = "C2";
+                dgvTopProducts.Columns["TotalProfit"].DefaultCellStyle.FormatProvider = _phCulture;
+            }
         }
 
         private void LoadLowStockAlerts(List<LowStockAlertModel> lowStockItems)

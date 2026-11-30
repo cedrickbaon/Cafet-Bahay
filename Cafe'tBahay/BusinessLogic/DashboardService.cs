@@ -36,10 +36,21 @@ namespace BusinessLogic
 
                 using (var cmd = new SqlCommand(@"
                     SELECT
-                        ISNULL(SUM(CASE WHEN SoldAtUtc >= @todayStart AND SoldAtUtc < @todayEnd THEN Total ELSE 0 END), 0) AS TodaySales,
-                        ISNULL(SUM(CASE WHEN SoldAtUtc >= @yesterdayStart AND SoldAtUtc < @yesterdayEnd THEN Total ELSE 0 END), 0) AS YesterdaySales,
-                        COUNT(CASE WHEN SoldAtUtc >= @todayStart AND SoldAtUtc < @todayEnd THEN 1 END) AS TransactionsToday
-                    FROM dbo.Sales;", connection))
+                        ISNULL(SUM(CASE WHEN s.SoldAtUtc >= @todayStart AND s.SoldAtUtc < @todayEnd THEN s.Total ELSE 0 END), 0) AS TodaySales,
+                        ISNULL(SUM(CASE WHEN s.SoldAtUtc >= @yesterdayStart AND s.SoldAtUtc < @yesterdayEnd THEN s.Total ELSE 0 END), 0) AS YesterdaySales,
+                        ISNULL(SUM(CASE WHEN s.SoldAtUtc >= @todayStart AND s.SoldAtUtc < @todayEnd THEN s.Total - ISNULL(sc.SaleCost, 0) ELSE 0 END), 0) AS TodayProfit,
+                        ISNULL(SUM(CASE WHEN s.SoldAtUtc >= @yesterdayStart AND s.SoldAtUtc < @yesterdayEnd THEN s.Total - ISNULL(sc.SaleCost, 0) ELSE 0 END), 0) AS YesterdayProfit,
+                        ISNULL(SUM(s.Total - ISNULL(sc.SaleCost, 0)), 0) AS AllTimeProfit,
+                        COUNT(CASE WHEN s.SoldAtUtc >= @todayStart AND s.SoldAtUtc < @todayEnd THEN 1 END) AS TransactionsToday
+                    FROM dbo.Sales s
+                    LEFT JOIN (
+                        SELECT
+                            si.SaleId,
+                            SUM(si.Quantity * ISNULL(si.UnitCost, 0)) AS SaleCost
+                        FROM dbo.SaleItems si
+                        GROUP BY si.SaleId
+                    ) sc
+                        ON sc.SaleId = s.SaleId;", connection))
                 {
                     cmd.Parameters.Add("@todayStart", SqlDbType.DateTime2).Value = todayStartUtc;
                     cmd.Parameters.Add("@todayEnd", SqlDbType.DateTime2).Value = todayEndUtc;
@@ -52,9 +63,15 @@ namespace BusinessLogic
                         {
                             summary.TodaySales = reader["TodaySales"] != DBNull.Value ? Convert.ToDecimal(reader["TodaySales"]) : 0m;
                             summary.YesterdaySales = reader["YesterdaySales"] != DBNull.Value ? Convert.ToDecimal(reader["YesterdaySales"]) : 0m;
+                            summary.TodayProfit = reader["TodayProfit"] != DBNull.Value ? Convert.ToDecimal(reader["TodayProfit"]) : 0m;
+                            summary.YesterdayProfit = reader["YesterdayProfit"] != DBNull.Value ? Convert.ToDecimal(reader["YesterdayProfit"]) : 0m;
                             summary.TransactionsToday = reader["TransactionsToday"] != DBNull.Value ? Convert.ToInt32(reader["TransactionsToday"]) : 0;
                             summary.CompletedOrders = summary.TransactionsToday;
                             summary.PendingOrders = 0;
+
+                            decimal allTimeProfit = reader["AllTimeProfit"] != DBNull.Value ? Convert.ToDecimal(reader["AllTimeProfit"]) : 0m;
+                            SetProperty(summary, "AllTimeProfit", allTimeProfit);
+                            SetProperty(summary, "TotalProfit", allTimeProfit);
                         }
                     }
                 }
@@ -67,6 +84,41 @@ namespace BusinessLogic
             }
 
             return summary;
+        }
+
+        public decimal GetProfitForPeriod(string periodFilter)
+        {
+            string connStr = RequireConnectionString();
+            string normalized = string.IsNullOrWhiteSpace(periodFilter) ? "All Time" : periodFilter.Trim();
+
+            GetUtcPeriodRange(normalized, out DateTime? startUtc, out DateTime? endUtc);
+
+            using (var connection = new SqlConnection(connStr))
+            {
+                connection.Open();
+
+                using (var cmd = new SqlCommand(@"
+                    SELECT
+                        ISNULL(SUM(s.Total - ISNULL(sc.SaleCost, 0)), 0) AS NetProfit
+                    FROM dbo.Sales s
+                    LEFT JOIN (
+                        SELECT
+                            si.SaleId,
+                            SUM(si.Quantity * ISNULL(si.UnitCost, 0)) AS SaleCost
+                        FROM dbo.SaleItems si
+                        GROUP BY si.SaleId
+                    ) sc
+                        ON sc.SaleId = s.SaleId
+                    WHERE (@startUtc IS NULL OR s.SoldAtUtc >= @startUtc)
+                      AND (@endUtc IS NULL OR s.SoldAtUtc < @endUtc);", connection))
+                {
+                    cmd.Parameters.Add("@startUtc", SqlDbType.DateTime2).Value = startUtc.HasValue ? (object)startUtc.Value : DBNull.Value;
+                    cmd.Parameters.Add("@endUtc", SqlDbType.DateTime2).Value = endUtc.HasValue ? (object)endUtc.Value : DBNull.Value;
+
+                    object val = cmd.ExecuteScalar();
+                    return val != null && val != DBNull.Value ? Convert.ToDecimal(val) : 0m;
+                }
+            }
         }
 
         public List<LowStockAlertModel> GetLowStockAlerts(bool criticalOnly = false)
@@ -158,7 +210,9 @@ namespace BusinessLogic
                         ISNULL(c.[CategoryName], '') AS CategoryName,
                         ISNULL(p.[Size], '') AS SizeVariant,
                         ISNULL(SUM(si.Quantity), 0) AS UnitsSold,
-                        ISNULL(SUM(si.Subtotal), 0) AS TotalRevenue
+                        ISNULL(SUM(si.Subtotal), 0) AS TotalRevenue,
+                        ISNULL(SUM(si.Quantity * ISNULL(si.UnitCost, 0)), 0) AS TotalCost,
+                        ISNULL(SUM(si.Subtotal - (si.Quantity * ISNULL(si.UnitCost, 0))), 0) AS TotalProfit
                     FROM dbo.SaleItems si
                     INNER JOIN dbo.Sales s
                         ON s.SaleId = si.SaleId
@@ -193,6 +247,8 @@ namespace BusinessLogic
                             string sizeVariant = reader["SizeVariant"] != DBNull.Value ? Convert.ToString(reader["SizeVariant"]) : string.Empty;
                             double unitsSold = reader["UnitsSold"] != DBNull.Value ? Convert.ToDouble(reader["UnitsSold"]) : 0d;
                             decimal totalRevenue = reader["TotalRevenue"] != DBNull.Value ? Convert.ToDecimal(reader["TotalRevenue"]) : 0m;
+                            decimal totalCost = reader["TotalCost"] != DBNull.Value ? Convert.ToDecimal(reader["TotalCost"]) : 0m;
+                            decimal totalProfit = reader["TotalProfit"] != DBNull.Value ? Convert.ToDecimal(reader["TotalProfit"]) : 0m;
 
                             var item = new TopSellingProductModel();
                             SetProperty(item, "ProductId", productId);
@@ -207,6 +263,10 @@ namespace BusinessLogic
                             SetProperty(item, "Sold", unitsSold);
                             SetProperty(item, "TotalRevenue", totalRevenue);
                             SetProperty(item, "Revenue", totalRevenue);
+                            SetProperty(item, "TotalCost", totalCost);
+                            SetProperty(item, "Cost", totalCost);
+                            SetProperty(item, "TotalProfit", totalProfit);
+                            SetProperty(item, "Profit", totalProfit);
 
                             result.Add(item);
                         }
@@ -286,23 +346,73 @@ namespace BusinessLogic
             }
         }
 
-        private static void GetUtcDayRange(int dayOffset, out DateTime startUtc, out DateTime endUtc)
+        private static TimeZoneInfo GetStoreTimeZone()
         {
-            TimeZoneInfo tz;
             try
             {
-                tz = TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time");
+                return TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time");
             }
             catch (TimeZoneNotFoundException)
             {
-                tz = TimeZoneInfo.Local;
+                return TimeZoneInfo.Local;
             }
+        }
 
+        private static void GetUtcDayRange(int dayOffset, out DateTime startUtc, out DateTime endUtc)
+        {
+            TimeZoneInfo tz = GetStoreTimeZone();
             DateTime localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
             DateTime targetLocalDay = localNow.Date.AddDays(dayOffset);
 
             startUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(targetLocalDay, DateTimeKind.Unspecified), tz);
             endUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(targetLocalDay.AddDays(1), DateTimeKind.Unspecified), tz);
+        }
+
+        private static void GetUtcPeriodRange(string periodFilter, out DateTime? startUtc, out DateTime? endUtc)
+        {
+            TimeZoneInfo tz = GetStoreTimeZone();
+            DateTime localToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz).Date;
+
+            DateTime? localStart = null;
+            DateTime? localEnd = null;
+
+            switch (periodFilter)
+            {
+                case "Today":
+                    localStart = localToday;
+                    localEnd = localToday.AddDays(1);
+                    break;
+
+                case "This Week":
+                    int diffFromMonday = ((int)localToday.DayOfWeek + 6) % 7;
+                    localStart = localToday.AddDays(-diffFromMonday);
+                    localEnd = localStart.Value.AddDays(7);
+                    break;
+
+                case "This Month":
+                    localStart = new DateTime(localToday.Year, localToday.Month, 1);
+                    localEnd = localStart.Value.AddMonths(1);
+                    break;
+
+                case "This Year":
+                    localStart = new DateTime(localToday.Year, 1, 1);
+                    localEnd = localStart.Value.AddYears(1);
+                    break;
+
+                case "All Time":
+                default:
+                    localStart = null;
+                    localEnd = null;
+                    break;
+            }
+
+            startUtc = localStart.HasValue
+                ? (DateTime?)TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localStart.Value, DateTimeKind.Unspecified), tz)
+                : null;
+
+            endUtc = localEnd.HasValue
+                ? (DateTime?)TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localEnd.Value, DateTimeKind.Unspecified), tz)
+                : null;
         }
 
         private static bool LooksLikeSqlConnectionString(string value)

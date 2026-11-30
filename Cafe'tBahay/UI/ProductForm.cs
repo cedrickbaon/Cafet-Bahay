@@ -29,6 +29,9 @@ namespace UI
         private readonly Label _lblPackSize;
         private readonly TextBox _txtPackSize;
 
+        private readonly Label _lblCostPrice;
+        private readonly NumericUpDown _numCostPrice;
+
         private readonly Label _lblPrice;
         private readonly NumericUpDown _numPrice;
 
@@ -51,6 +54,7 @@ namespace UI
         public string SizeVariantValue => _txtSize.Text.Trim();
         public string UnitOfMeasureValue => _cmbUnit.SelectedItem?.ToString() ?? string.Empty;
         public string PackSizeValue => _txtPackSize.Text.Trim();
+        public decimal CostPriceValue => _numCostPrice.Value;
         public decimal ReorderLevelValue => _numReorder.Value;
         public bool IsEditMode { get; }
 
@@ -68,7 +72,7 @@ namespace UI
             MaximizeBox = false;
             MinimizeBox = false;
             BackColor = Color.White;
-            ClientSize = new Size(580, 520);
+            ClientSize = new Size(580, 560);
 
             _lblHeader = new Label
             {
@@ -85,7 +89,7 @@ namespace UI
                 Font = new Font("Segoe UI", 9F),
                 ForeColor = Color.FromArgb(100, 116, 139),
                 Location = new Point(25, 46),
-                Text = "Each size/variant is its own row. Decimals supported for kg/L stock."
+                Text = "Each size/variant is its own row. Track cost and selling price per unit."
             };
 
             // Row 1: Product Name & Category
@@ -217,17 +221,17 @@ namespace UI
                 Text = existing?.PackSize ?? string.Empty
             };
 
-            // Row 4: Price Per Unit & Stock
-            _lblPrice = new Label
+            // Row 4: Cost Price & Selling Price Per Unit
+            _lblCostPrice = new Label
             {
                 AutoSize = true,
                 Font = new Font("Segoe UI", 8F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(71, 85, 105),
                 Location = new Point(24, 248),
-                Text = "PRICE PER UNIT (₱) *"
+                Text = "COST PRICE PER UNIT (₱) *"
             };
 
-            _numPrice = new NumericUpDown
+            _numCostPrice = new NumericUpDown
             {
                 DecimalPlaces = 2,
                 Font = new Font("Segoe UI", 9.5F),
@@ -236,41 +240,41 @@ namespace UI
                 Minimum = 0m,
                 Size = new Size(256, 26),
                 TabIndex = 6,
-                Value = existing != null ? Clamp(0m, 99999999.99m, existing.Price) : 0m
+                Value = existing != null ? Clamp(0m, 99999999.99m, existing.CostPrice) : 0m
             };
 
-            _lblStock = new Label
+            _lblPrice = new Label
             {
                 AutoSize = true,
                 Font = new Font("Segoe UI", 8F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(71, 85, 105),
                 Location = new Point(296, 248),
-                Text = IsEditMode ? "STOCK QUANTITY *" : "INITIAL STOCK *"
+                Text = "SELLING PRICE PER UNIT (₱) *"
             };
 
-            _numStock = new NumericUpDown
+            _numPrice = new NumericUpDown
             {
                 DecimalPlaces = 2,
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(296, 266),
-                Maximum = 9999999999.99m,
+                Maximum = 99999999.99m,
                 Minimum = 0m,
                 Size = new Size(260, 26),
                 TabIndex = 7,
-                Value = existing != null ? Clamp(0m, 9999999999.99m, existing.StockQuantity) : 0m
+                Value = existing != null ? Clamp(0m, 99999999.99m, existing.Price) : 0m
             };
 
-            // Row 5: Reorder Level & Status
-            _lblReorder = new Label
+            // Row 5: Stock & Reorder Level
+            _lblStock = new Label
             {
                 AutoSize = true,
                 Font = new Font("Segoe UI", 8F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(71, 85, 105),
                 Location = new Point(24, 304),
-                Text = "REORDER LEVEL *"
+                Text = IsEditMode ? "STOCK QUANTITY *" : "INITIAL STOCK *"
             };
 
-            _numReorder = new NumericUpDown
+            _numStock = new NumericUpDown
             {
                 DecimalPlaces = 2,
                 Font = new Font("Segoe UI", 9.5F),
@@ -279,15 +283,37 @@ namespace UI
                 Minimum = 0m,
                 Size = new Size(256, 26),
                 TabIndex = 8,
-                Value = existing != null ? Clamp(0m, 9999999999.99m, existing.ReorderLevel) : 0m
+                Value = existing != null ? Clamp(0m, 9999999999.99m, existing.StockQuantity) : 0m
             };
 
-            _lblStatus = new Label
+            _lblReorder = new Label
             {
                 AutoSize = true,
                 Font = new Font("Segoe UI", 8F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(71, 85, 105),
                 Location = new Point(296, 304),
+                Text = "REORDER LEVEL *"
+            };
+
+            _numReorder = new NumericUpDown
+            {
+                DecimalPlaces = 2,
+                Font = new Font("Segoe UI", 9.5F),
+                Location = new Point(296, 322),
+                Maximum = 9999999999.99m,
+                Minimum = 0m,
+                Size = new Size(260, 26),
+                TabIndex = 9,
+                Value = existing != null ? Clamp(0m, 9999999999.99m, existing.ReorderLevel) : 0m
+            };
+
+            // Row 6: Status
+            _lblStatus = new Label
+            {
+                AutoSize = true,
+                Font = new Font("Segoe UI", 8F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(71, 85, 105),
+                Location = new Point(24, 360),
                 Text = "STATUS *"
             };
 
@@ -296,9 +322,9 @@ namespace UI
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Segoe UI", 9.5F),
                 FormattingEnabled = true,
-                Location = new Point(296, 322),
-                Size = new Size(260, 28),
-                TabIndex = 9
+                Location = new Point(24, 378),
+                Size = new Size(256, 28),
+                TabIndex = 10
             };
             _cmbStatus.Items.AddRange(new object[] { "Active", "Inactive" });
 
@@ -309,9 +335,9 @@ namespace UI
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 ForeColor = Color.White,
-                Location = new Point(314, 456),
+                Location = new Point(314, 496),
                 Size = new Size(142, 36),
-                TabIndex = 10,
+                TabIndex = 11,
                 Text = IsEditMode ? "Update Product" : "Save Product",
                 UseVisualStyleBackColor = false
             };
@@ -324,9 +350,9 @@ namespace UI
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(31, 41, 55),
-                Location = new Point(464, 456),
+                Location = new Point(464, 496),
                 Size = new Size(92, 36),
-                TabIndex = 11,
+                TabIndex = 12,
                 Text = "Cancel",
                 UseVisualStyleBackColor = false
             };
@@ -341,6 +367,7 @@ namespace UI
                 _lblSize, _txtSize,
                 _lblUnit, _cmbUnit,
                 _lblPackSize, _txtPackSize,
+                _lblCostPrice, _numCostPrice,
                 _lblPrice, _numPrice,
                 _lblStock, _numStock,
                 _lblReorder, _numReorder,
@@ -354,6 +381,7 @@ namespace UI
             _txtName.KeyDown += EnterToNext;
             _txtSize.KeyDown += EnterToNext;
             _txtPackSize.KeyDown += EnterToNext;
+            _numCostPrice.KeyDown += EnterToNext;
             _numPrice.KeyDown += EnterToNext;
             _numStock.KeyDown += EnterToNext;
             _numReorder.KeyDown += EnterToNext;
@@ -437,9 +465,15 @@ namespace UI
                 _cmbUnit.Focus();
                 return;
             }
+            if (_numCostPrice.Value < 0m)
+            {
+                MessageBox.Show(this, "Cost price per unit cannot be negative.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _numCostPrice.Focus();
+                return;
+            }
             if (_numPrice.Value <= 0m)
             {
-                MessageBox.Show(this, "Price per unit must be greater than 0.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Selling price per unit must be greater than 0.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _numPrice.Focus();
                 return;
             }
@@ -453,6 +487,7 @@ namespace UI
                 Size = _txtSize.Text.Trim(),
                 Unit = _cmbUnit.SelectedItem.ToString(),
                 PackSize = _txtPackSize.Text.Trim(),
+                CostPrice = _numCostPrice.Value,
                 Price = _numPrice.Value,
                 StockQuantity = _numStock.Value,
                 ReorderLevel = _numReorder.Value,
@@ -473,6 +508,7 @@ namespace UI
             public string Size { get; set; }
             public string Unit { get; set; }
             public string PackSize { get; set; }
+            public decimal CostPrice { get; set; }
             public decimal Price { get; set; }
             public decimal StockQuantity { get; set; }
             public decimal ReorderLevel { get; set; }

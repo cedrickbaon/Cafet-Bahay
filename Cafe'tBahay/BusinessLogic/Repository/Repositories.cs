@@ -678,6 +678,7 @@ namespace BusinessLogic.Repository
                         ISNULL(p.[Size], '') AS Size,
                         ISNULL(p.[Unit], '') AS Unit,
                         ISNULL(p.[PackSize], '') AS PackSize,
+                        ISNULL(p.[CostPrice], 0) AS CostPrice,
                         p.Price,
                         p.[StockQuantity] AS StockQuantity,
                         ISNULL(p.[ReorderLevel], 0) AS ReorderLevel,
@@ -706,18 +707,19 @@ namespace BusinessLogic.Repository
                     @"INSERT INTO dbo.tblProducts
                         ([ProductName], [CategoryID], [SupplierID],
                          [Size], [Unit], [PackSize],
-                         Price, [StockQuantity], [ReorderLevel], [ProductStatus])
+                         [CostPrice], Price, [StockQuantity], [ReorderLevel], [ProductStatus])
                       OUTPUT INSERTED.[ProductID]
                       VALUES
                         (@name, @category, @supplier,
                          @size, @unit, @packSize,
-                         @price, @stock, @reorder, @status)",
+                         @costPrice, @price, @stock, @reorder, @status)",
                     "@name", name,
                     "@category", product.CategoryId,
                     "@supplier", product.SupplierId,
                     "@size", (object)size ?? DBNull.Value,
                     "@unit", (object)unit ?? DBNull.Value,
                     "@packSize", (object)packSize ?? DBNull.Value,
+                    "@costPrice", product.CostPrice,
                     "@price", product.Price,
                     "@stock", product.StockQuantity,
                     "@reorder", product.ReorderLevel,
@@ -744,6 +746,7 @@ namespace BusinessLogic.Repository
                           [Size] = @size,
                           [Unit] = @unit,
                           [PackSize] = @packSize,
+                          [CostPrice] = @costPrice,
                           Price = @price,
                           [StockQuantity] = @stock,
                           [ReorderLevel] = @reorder,
@@ -756,6 +759,7 @@ namespace BusinessLogic.Repository
                     "@size", (object)size ?? DBNull.Value,
                     "@unit", (object)unit ?? DBNull.Value,
                     "@packSize", (object)packSize ?? DBNull.Value,
+                    "@costPrice", product.CostPrice,
                     "@price", product.Price,
                     "@stock", product.StockQuantity,
                     "@reorder", product.ReorderLevel,
@@ -832,6 +836,7 @@ namespace BusinessLogic.Repository
                         s.[SupplierName] AS SupplierName,
                         ISNULL(p.[Size], '') AS Size,
                         ISNULL(p.[Unit], '') AS Unit,
+                        ISNULL(p.[CostPrice], 0) AS CostPrice,
                         p.Price,
                         p.[StockQuantity] AS StockQuantity,
                         p.[ProductStatus] AS Status,
@@ -948,6 +953,7 @@ namespace BusinessLogic.Repository
                         @"SELECT
                             [ProductName] AS Name,
                             Price,
+                            ISNULL([CostPrice], 0) AS CostPrice,
                             [StockQuantity] AS StockQuantity,
                             [ProductStatus] AS Status
                           FROM dbo.tblProducts
@@ -986,11 +992,14 @@ namespace BusinessLogic.Repository
                             Convert.ToString(product["Name"]),
                         Quantity = item.Quantity,
                         UnitPrice =
-                            Convert.ToDecimal(product["Price"])
+                            Convert.ToDecimal(product["Price"]),
+                        UnitCost =
+                            Convert.ToDecimal(product["CostPrice"])
                     };
 
                     receipt.Lines.Add(line);
                     receipt.Total += line.Subtotal;
+                    receipt.TotalCost += line.LineCost;
                 }
 
                 if (payment < receipt.Total)
@@ -1021,13 +1030,14 @@ namespace BusinessLogic.Repository
                         connection,
                         transaction,
                         @"INSERT INTO dbo.SaleItems
-                         (SaleId, ProductId, Quantity, UnitPrice, Subtotal)
+                         (SaleId, ProductId, Quantity, UnitPrice, UnitCost, Subtotal)
                         VALUES
-                         (@sale, @product, @quantity, @price, @subtotal)",
+                         (@sale, @product, @quantity, @price, @cost, @subtotal)",
                         "@sale", receipt.SaleId,
                         "@product", line.ProductId,
                         "@quantity", line.Quantity,
                         "@price", line.UnitPrice,
+                        "@cost", line.UnitCost,
                         "@subtotal", line.Subtotal);
 
                     Database.RequireRow(Database.Execute(
@@ -1090,6 +1100,8 @@ namespace BusinessLogic.Repository
                             c.[CategoryName] AS CategoryName,
                             ISNULL(p.[Size], '') AS Size,
                             ISNULL(p.[Unit], '') AS Unit,
+                            ISNULL(p.[CostPrice], 0) AS CostPrice,
+                            p.Price AS SellingPrice,
                             p.[StockQuantity] AS StockQuantity,
                             ISNULL(p.[ReorderLevel], 0) AS ReorderLevel,
                             ISNULL(p.[ProductStatus], 'Active') AS Status,
@@ -1129,6 +1141,8 @@ namespace BusinessLogic.Repository
                         CONVERT(VARCHAR(19), DATEADD(HOUR, 8, s.SoldAtUtc), 120) AS [Date],
                         COALESCE(NULLIF(LTRIM(RTRIM(u.[FullName])), ''), u.Username) AS Cashier,
                         s.Total,
+                        ISNULL(itemCosts.TotalCost, 0) AS TotalCost,
+                        s.Total - ISNULL(itemCosts.TotalCost, 0) AS Profit,
                         s.Payment,
                         s.Payment - s.Total AS [Change],
                         'Completed' AS [Status]
@@ -1137,6 +1151,15 @@ namespace BusinessLogic.Repository
 
                       INNER JOIN dbo.tblUser u
                         ON u.UserID = s.CashierId
+
+                      LEFT JOIN (
+                          SELECT
+                              si.SaleId,
+                              SUM(si.Quantity * ISNULL(si.UnitCost, 0)) AS TotalCost
+                          FROM dbo.SaleItems si
+                          GROUP BY si.SaleId
+                      ) AS itemCosts
+                        ON itemCosts.SaleId = s.SaleId
 
                       WHERE s.SoldAtUtc >= @from
                         AND s.SoldAtUtc < @to
@@ -1157,7 +1180,9 @@ namespace BusinessLogic.Repository
                     @"SELECT TOP 10
                         p.[ProductName] AS Product,
                         SUM(si.Quantity) AS Sold,
-                        SUM(si.Subtotal) AS Revenue
+                        SUM(si.Subtotal) AS Revenue,
+                        SUM(si.Quantity * ISNULL(si.UnitCost, 0)) AS TotalCost,
+                        SUM(si.Subtotal - (si.Quantity * ISNULL(si.UnitCost, 0))) AS Profit
 
                       FROM dbo.SaleItems si
 

@@ -33,10 +33,21 @@ namespace Model
         public string ProductName { get; set; }
         public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
+        public decimal UnitCost { get; set; }
 
         public decimal Subtotal
         {
             get { return Quantity * UnitPrice; }
+        }
+
+        public decimal LineCost
+        {
+            get { return Quantity * UnitCost; }
+        }
+
+        public decimal Profit
+        {
+            get { return Quantity * (UnitPrice - UnitCost); }
         }
     }
 
@@ -47,11 +58,17 @@ namespace Model
         public DateTime SoldAtUtc { get; set; }
         public int CashierId { get; set; }
         public decimal Total { get; set; }
+        public decimal TotalCost { get; set; }
         public decimal Payment { get; set; }
 
         public decimal Change
         {
             get { return Payment - Total; }
+        }
+
+        public decimal TotalProfit
+        {
+            get { return Total - TotalCost; }
         }
 
         public List<ReceiptLine> Lines { get; set; }

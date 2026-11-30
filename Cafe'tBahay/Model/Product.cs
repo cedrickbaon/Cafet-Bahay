@@ -18,6 +18,8 @@
 
         public decimal Price { get; set; }
 
+        public decimal CostPrice { get; set; }
+
         public decimal StockQuantity { get; set; }
 
         public decimal ReorderLevel { get; set; }
@@ -25,6 +27,11 @@
         public string Status { get; set; } = "Active";
 
         public byte[] RowVersion { get; set; }
+
+        public decimal UnitProfit
+        {
+            get { return Price - CostPrice; }
+        }
 
         // Names used by your original Product class
         public int ProductID

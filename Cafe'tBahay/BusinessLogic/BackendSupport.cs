@@ -279,6 +279,48 @@ BEGIN
             ADD CONSTRAINT CK_tblProducts_ReorderLevel CHECK ([ReorderLevel] >= 0);
     END;
 END;");
+
+                // 5a. Add CostPrice column on dbo.tblProducts in its own batch
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'CostPrice') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblProducts
+        ADD [CostPrice] DECIMAL(10,2) NOT NULL
+            CONSTRAINT DF_tblProducts_CostPrice DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                // 5b. Add check constraint on CostPrice after column exists
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'CostPrice') IS NOT NULL
+   AND OBJECT_ID('dbo.CK_tblProducts_CostPrice', 'C') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblProducts
+        ADD CONSTRAINT CK_tblProducts_CostPrice CHECK ([CostPrice] >= 0);
+END;");
+
+                // 5c. Add UnitCost column on dbo.SaleItems in its own batch
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.SaleItems', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.SaleItems', 'UnitCost') IS NULL
+BEGIN
+    ALTER TABLE dbo.SaleItems
+        ADD [UnitCost] DECIMAL(10,2) NOT NULL
+            CONSTRAINT DF_SaleItems_UnitCost DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                // 5d. Add check constraint on UnitCost after column exists
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.SaleItems', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.SaleItems', 'UnitCost') IS NOT NULL
+   AND OBJECT_ID('dbo.CK_SaleItems_UnitCost', 'C') IS NULL
+BEGIN
+    ALTER TABLE dbo.SaleItems
+        ADD CONSTRAINT CK_SaleItems_UnitCost CHECK ([UnitCost] >= 0);
+END;");
             }
         }
 

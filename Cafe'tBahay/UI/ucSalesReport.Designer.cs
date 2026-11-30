@@ -27,6 +27,9 @@ namespace UI
             dtgTransactions = new DataGridView();
             lblTransactionsTitle = new Label();
             pnlSummaryRow = new Panel();
+            pnlTotalProfitCard = new Panel();
+            lblTotalProfitValue = new Label();
+            lblTotalProfitTitle = new Label();
             pnlVoidedCountCard = new Panel();
             lblVoidedValue = new Label();
             lblVoidedTitle = new Label();
@@ -47,6 +50,7 @@ namespace UI
             ((System.ComponentModel.ISupportInitialize)dtgTopProducts).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dtgTransactions).BeginInit();
             pnlSummaryRow.SuspendLayout();
+            pnlTotalProfitCard.SuspendLayout();
             pnlVoidedCountCard.SuspendLayout();
             pnlCompletedCountCard.SuspendLayout();
             pnlTotalSalesCard.SuspendLayout();
@@ -134,6 +138,7 @@ namespace UI
             // 
             pnlSummaryRow.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             pnlSummaryRow.BackColor = SystemColors.ButtonFace;
+            pnlSummaryRow.Controls.Add(pnlTotalProfitCard);
             pnlSummaryRow.Controls.Add(pnlVoidedCountCard);
             pnlSummaryRow.Controls.Add(pnlCompletedCountCard);
             pnlSummaryRow.Controls.Add(pnlTotalSalesCard);
@@ -142,15 +147,47 @@ namespace UI
             pnlSummaryRow.Size = new Size(1352, 134);
             pnlSummaryRow.TabIndex = 3;
             // 
+            // pnlTotalProfitCard
+            // 
+            pnlTotalProfitCard.BackColor = Color.FromArgb(248, 250, 252);
+            pnlTotalProfitCard.Controls.Add(lblTotalProfitValue);
+            pnlTotalProfitCard.Controls.Add(lblTotalProfitTitle);
+            pnlTotalProfitCard.Location = new Point(1016, 16);
+            pnlTotalProfitCard.Name = "pnlTotalProfitCard";
+            pnlTotalProfitCard.Size = new Size(323, 102);
+            pnlTotalProfitCard.TabIndex = 3;
+            // 
+            // lblTotalProfitValue
+            // 
+            lblTotalProfitValue.AutoSize = true;
+            lblTotalProfitValue.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            lblTotalProfitValue.ForeColor = Color.FromArgb(22, 101, 52);
+            lblTotalProfitValue.Location = new Point(16, 48);
+            lblTotalProfitValue.Name = "lblTotalProfitValue";
+            lblTotalProfitValue.Size = new Size(78, 32);
+            lblTotalProfitValue.TabIndex = 0;
+            lblTotalProfitValue.Text = "₱0.00";
+            // 
+            // lblTotalProfitTitle
+            // 
+            lblTotalProfitTitle.AutoSize = true;
+            lblTotalProfitTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
+            lblTotalProfitTitle.ForeColor = Color.FromArgb(100, 116, 139);
+            lblTotalProfitTitle.Location = new Point(16, 16);
+            lblTotalProfitTitle.Name = "lblTotalProfitTitle";
+            lblTotalProfitTitle.Size = new Size(132, 15);
+            lblTotalProfitTitle.TabIndex = 1;
+            lblTotalProfitTitle.Text = "TOTAL NET PROFIT";
+            // 
             // pnlVoidedCountCard
             // 
             pnlVoidedCountCard.BackColor = Color.FromArgb(248, 250, 252);
             pnlVoidedCountCard.Controls.Add(lblVoidedValue);
             pnlVoidedCountCard.Controls.Add(lblVoidedTitle);
-            pnlVoidedCountCard.Location = new Point(901, 16);
+            pnlVoidedCountCard.Location = new Point(682, 16);
             pnlVoidedCountCard.Name = "pnlVoidedCountCard";
-            pnlVoidedCountCard.Size = new Size(438, 102);
-            pnlVoidedCountCard.TabIndex = 0;
+            pnlVoidedCountCard.Size = new Size(323, 102);
+            pnlVoidedCountCard.TabIndex = 2;
             // 
             // lblVoidedValue
             // 
@@ -179,9 +216,9 @@ namespace UI
             pnlCompletedCountCard.BackColor = Color.FromArgb(248, 250, 252);
             pnlCompletedCountCard.Controls.Add(lblCompletedValue);
             pnlCompletedCountCard.Controls.Add(lblCompletedTitle);
-            pnlCompletedCountCard.Location = new Point(457, 16);
+            pnlCompletedCountCard.Location = new Point(348, 16);
             pnlCompletedCountCard.Name = "pnlCompletedCountCard";
-            pnlCompletedCountCard.Size = new Size(438, 102);
+            pnlCompletedCountCard.Size = new Size(323, 102);
             pnlCompletedCountCard.TabIndex = 1;
             // 
             // lblCompletedValue
@@ -213,8 +250,8 @@ namespace UI
             pnlTotalSalesCard.Controls.Add(lblTotalSalesTitle);
             pnlTotalSalesCard.Location = new Point(13, 16);
             pnlTotalSalesCard.Name = "pnlTotalSalesCard";
-            pnlTotalSalesCard.Size = new Size(438, 102);
-            pnlTotalSalesCard.TabIndex = 2;
+            pnlTotalSalesCard.Size = new Size(324, 102);
+            pnlTotalSalesCard.TabIndex = 0;
             // 
             // lblTotalSalesValue
             // 
@@ -332,6 +369,8 @@ namespace UI
             ((System.ComponentModel.ISupportInitialize)dtgTopProducts).EndInit();
             ((System.ComponentModel.ISupportInitialize)dtgTransactions).EndInit();
             pnlSummaryRow.ResumeLayout(false);
+            pnlTotalProfitCard.ResumeLayout(false);
+            pnlTotalProfitCard.PerformLayout();
             pnlVoidedCountCard.ResumeLayout(false);
             pnlVoidedCountCard.PerformLayout();
             pnlCompletedCountCard.ResumeLayout(false);
@@ -361,6 +400,9 @@ namespace UI
         private Panel pnlVoidedCountCard;
         private Label lblVoidedTitle;
         private Label lblVoidedValue;
+        private Panel pnlTotalProfitCard;
+        private Label lblTotalProfitTitle;
+        private Label lblTotalProfitValue;
         private Label lblTransactionsTitle;
         private DataGridView dtgTransactions;
         private Label lblTopProductsTitle;

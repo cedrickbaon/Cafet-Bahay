@@ -10,6 +10,8 @@ namespace Model
     {
         public decimal TodaySales { get; set; }
         public decimal YesterdaySales { get; set; }
+        public decimal TodayProfit { get; set; }
+        public decimal YesterdayProfit { get; set; }
         public int TransactionsToday { get; set; }
         public int CompletedOrders { get; set; }
         public int PendingOrders { get; set; }
@@ -34,5 +36,7 @@ namespace Model
         public string SizeVariant { get; set; }
         public double UnitsSold { get; set; }
         public decimal TotalRevenue { get; set; }
+        public decimal TotalCost { get; set; }
+        public decimal TotalProfit { get; set; }
     }
 }

@@ -35,6 +35,7 @@ namespace UI
             colSize = new DataGridViewTextBoxColumn();
             colUnit = new DataGridViewTextBoxColumn();
             colPackSize = new DataGridViewTextBoxColumn();
+            colCostPrice = new DataGridViewTextBoxColumn();
             colPrice = new DataGridViewTextBoxColumn();
             colStock = new DataGridViewTextBoxColumn();
             colReorder = new DataGridViewTextBoxColumn();
@@ -146,6 +147,7 @@ namespace UI
                 colSize,
                 colUnit,
                 colPackSize,
+                colCostPrice,
                 colPrice,
                 colStock,
                 colReorder,
@@ -162,73 +164,80 @@ namespace UI
             dtgProducts.TabIndex = 5;
 
             colProductId.DataPropertyName = "Id";
-            colProductId.FillWeight = 55F;
+            colProductId.FillWeight = 50F;
             colProductId.HeaderText = "ID";
             colProductId.Name = "colProductId";
             colProductId.ReadOnly = true;
 
             colProductName.DataPropertyName = "Name";
-            colProductName.FillWeight = 150F;
+            colProductName.FillWeight = 140F;
             colProductName.HeaderText = "Name";
             colProductName.Name = "colProductName";
             colProductName.ReadOnly = true;
 
             colCategory.DataPropertyName = "CategoryName";
-            colCategory.FillWeight = 120F;
+            colCategory.FillWeight = 115F;
             colCategory.HeaderText = "Category";
             colCategory.Name = "colCategory";
             colCategory.ReadOnly = true;
 
             colSupplier.DataPropertyName = "SupplierName";
-            colSupplier.FillWeight = 140F;
+            colSupplier.FillWeight = 130F;
             colSupplier.HeaderText = "Supplier";
             colSupplier.Name = "colSupplier";
             colSupplier.ReadOnly = true;
 
             colSize.DataPropertyName = "Size";
-            colSize.FillWeight = 85F;
+            colSize.FillWeight = 80F;
             colSize.HeaderText = "Size";
             colSize.Name = "colSize";
             colSize.ReadOnly = true;
 
             colUnit.DataPropertyName = "Unit";
-            colUnit.FillWeight = 70F;
+            colUnit.FillWeight = 65F;
             colUnit.HeaderText = "Unit";
             colUnit.Name = "colUnit";
             colUnit.ReadOnly = true;
 
             colPackSize.DataPropertyName = "PackSize";
-            colPackSize.FillWeight = 120F;
+            colPackSize.FillWeight = 110F;
             colPackSize.HeaderText = "Pack Size";
             colPackSize.Name = "colPackSize";
             colPackSize.ReadOnly = true;
 
+            colCostPrice.DataPropertyName = "CostPrice";
+            colCostPrice.DefaultCellStyle = new DataGridViewCellStyle { Format = "₱#,##0.00" };
+            colCostPrice.FillWeight = 95F;
+            colCostPrice.HeaderText = "Cost Price (₱)";
+            colCostPrice.Name = "colCostPrice";
+            colCostPrice.ReadOnly = true;
+
             colPrice.DataPropertyName = "Price";
             colPrice.DefaultCellStyle = new DataGridViewCellStyle { Format = "₱#,##0.00" };
             colPrice.FillWeight = 95F;
-            colPrice.HeaderText = "Price (₱)";
+            colPrice.HeaderText = "Selling Price (₱)";
             colPrice.Name = "colPrice";
             colPrice.ReadOnly = true;
 
             colStock.DataPropertyName = "StockQuantity";
-            colStock.FillWeight = 90F;
+            colStock.FillWeight = 85F;
             colStock.HeaderText = "Stock";
             colStock.Name = "colStock";
             colStock.ReadOnly = true;
 
             colReorder.DataPropertyName = "ReorderLevel";
-            colReorder.FillWeight = 90F;
+            colReorder.FillWeight = 85F;
             colReorder.HeaderText = "Reorder";
             colReorder.Name = "colReorder";
             colReorder.ReadOnly = true;
 
             colStatus.DataPropertyName = "Status";
-            colStatus.FillWeight = 80F;
+            colStatus.FillWeight = 75F;
             colStatus.HeaderText = "Status";
             colStatus.Name = "colStatus";
             colStatus.ReadOnly = true;
 
-            colEditAction.FillWeight = 70F;
+            colEditAction.FillWeight = 65F;
             colEditAction.HeaderText = "Edit";
             colEditAction.Name = "colEditAction";
             colEditAction.ReadOnly = true;
@@ -267,6 +276,7 @@ namespace UI
         private DataGridViewTextBoxColumn colSize;
         private DataGridViewTextBoxColumn colUnit;
         private DataGridViewTextBoxColumn colPackSize;
+        private DataGridViewTextBoxColumn colCostPrice;
         private DataGridViewTextBoxColumn colPrice;
         private DataGridViewTextBoxColumn colStock;
         private DataGridViewTextBoxColumn colReorder;
