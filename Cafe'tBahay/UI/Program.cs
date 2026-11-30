@@ -1,3 +1,7 @@
+using System;
+using System.Windows.Forms;
+using BusinessLogic;
+
 namespace UI
 {
     internal static class Program
@@ -8,9 +12,21 @@ namespace UI
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
+
+            try
+            {
+                SchemaInitializer.EnsureSchema(AppServices.ConnectionString);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Database schema check warning: " + ex.Message,
+                    "Database Check",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+
             Application.Run(new NewLogin());
         }
     }

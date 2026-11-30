@@ -5,6 +5,18 @@ using BusinessLogic.Repository;
 
 namespace BusinessLogic
 {
+    public static class SchemaInitializer
+    {
+        public static void EnsureSchema(string connectionString)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+                return;
+
+            var db = new Database(connectionString);
+            db.EnsureSchema();
+        }
+    }
+
     public sealed class SessionContext
     {
         internal int? UserId { get; set; }
@@ -48,7 +60,6 @@ namespace BusinessLogic
                     "Only an Admin can perform this action.");
         }
     }
-
 }
 
 namespace BusinessLogic.Repository
@@ -76,6 +87,192 @@ namespace BusinessLogic.Repository
             {
                 connection.Dispose();
                 throw;
+            }
+        }
+
+        internal void EnsureSchema()
+        {
+            using (SqlConnection connection = Open())
+            {
+                // 1. tblUser: Status column & check constraint
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
+BEGIN
+    IF COL_LENGTH('dbo.tblUser', 'Status') IS NULL
+    BEGIN
+        ALTER TABLE dbo.tblUser
+            ADD [Status] VARCHAR(20) NOT NULL
+                CONSTRAINT DF_tblUser_Status DEFAULT ('Active')
+                WITH VALUES;
+    END;
+
+    IF OBJECT_ID('dbo.CK_tblUser_Status', 'C') IS NULL
+    BEGIN
+        ALTER TABLE dbo.tblUser
+            ADD CONSTRAINT CK_tblUser_Status
+                CHECK ([Status] IN ('Active', 'Inactive'));
+    END;
+END;");
+
+                // 2. tblCategory: Status column & check constraint
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblCategory', 'U') IS NOT NULL
+BEGIN
+    IF COL_LENGTH('dbo.tblCategory', 'Status') IS NULL
+    BEGIN
+        ALTER TABLE dbo.tblCategory
+            ADD [Status] VARCHAR(20) NOT NULL
+                CONSTRAINT DF_tblCategory_Status DEFAULT ('Active')
+                WITH VALUES;
+    END;
+
+    UPDATE dbo.tblCategory
+    SET [Status] = 'Active'
+    WHERE [Status] IS NULL OR LTRIM(RTRIM([Status])) = '';
+
+    IF OBJECT_ID('dbo.CK_tblCategory_Status', 'C') IS NULL
+    BEGIN
+        ALTER TABLE dbo.tblCategory
+            ADD CONSTRAINT CK_tblCategory_Status
+                CHECK ([Status] IN ('Active', 'Inactive'));
+    END;
+END;");
+
+                // 3. tblSupplierTable: widen columns, default & check constraint on Status
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NULL AND OBJECT_ID('dbo.tblSupplier', 'U') IS NOT NULL
+BEGIN
+    EXEC sp_rename 'dbo.tblSupplier', 'tblSupplierTable';
+END;
+
+IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NOT NULL
+BEGIN
+    IF COL_LENGTH('dbo.tblSupplierTable', 'SupplierName') IS NOT NULL
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [SupplierName] VARCHAR(150) NOT NULL;
+
+    IF COL_LENGTH('dbo.tblSupplierTable', 'ProductSupplied') IS NOT NULL
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ProductSupplied] VARCHAR(200) NULL;
+
+    IF COL_LENGTH('dbo.tblSupplierTable', 'ContactPerson') IS NOT NULL
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ContactPerson] VARCHAR(150) NULL;
+
+    IF COL_LENGTH('dbo.tblSupplierTable', 'ContactNumber') IS NOT NULL
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ContactNumber] VARCHAR(30) NULL;
+
+    IF COL_LENGTH('dbo.tblSupplierTable', 'EmailAddress') IS NOT NULL
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [EmailAddress] VARCHAR(254) NULL;
+
+    IF COL_LENGTH('dbo.tblSupplierTable', 'Address') IS NOT NULL
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [Address] VARCHAR(500) NOT NULL;
+
+    IF COL_LENGTH('dbo.tblSupplierTable', 'Notes/Remarks(Optional)') IS NOT NULL
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [Notes/Remarks(Optional)] VARCHAR(1000) NULL;
+
+    IF COL_LENGTH('dbo.tblSupplierTable', 'Status') IS NOT NULL
+    BEGIN
+        IF OBJECT_ID('dbo.DF_tblSupplierTable_Status', 'D') IS NULL
+        BEGIN
+            ALTER TABLE dbo.tblSupplierTable
+                ADD CONSTRAINT DF_tblSupplierTable_Status DEFAULT ('Active') FOR [Status];
+        END;
+
+        UPDATE dbo.tblSupplierTable
+        SET [Status] = 'Active'
+        WHERE [Status] IS NULL OR LTRIM(RTRIM([Status])) = '';
+
+        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [Status] VARCHAR(20) NOT NULL;
+
+        IF OBJECT_ID('dbo.CK_tblSupplierTable_Status', 'C') IS NULL
+        BEGIN
+            ALTER TABLE dbo.tblSupplierTable
+                ADD CONSTRAINT CK_tblSupplierTable_Status
+                    CHECK ([Status] IN ('Active', 'Inactive'));
+        END;
+    END;
+END;");
+
+                // 4. tblProducts: new columns, backfill, column sizes, defaults & check constraints
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+BEGIN
+    IF COL_LENGTH('dbo.tblProducts', 'Size') IS NULL
+        ALTER TABLE dbo.tblProducts ADD [Size] VARCHAR(100) NULL;
+
+    IF COL_LENGTH('dbo.tblProducts', 'Unit') IS NULL
+        ALTER TABLE dbo.tblProducts ADD [Unit] VARCHAR(30) NULL;
+
+    IF COL_LENGTH('dbo.tblProducts', 'PackSize') IS NULL
+        ALTER TABLE dbo.tblProducts ADD [PackSize] VARCHAR(100) NULL;
+
+    IF COL_LENGTH('dbo.tblProducts', 'ReorderLevel') IS NULL
+        ALTER TABLE dbo.tblProducts
+            ADD [ReorderLevel] DECIMAL(12,2) NOT NULL
+                CONSTRAINT DF_tblProducts_ReorderLevel DEFAULT (0);
+
+    IF COL_LENGTH('dbo.tblProducts', 'ProductName') IS NOT NULL
+    BEGIN
+        UPDATE dbo.tblProducts
+        SET [ProductName] = 'Unnamed Product'
+        WHERE [ProductName] IS NULL OR LTRIM(RTRIM([ProductName])) = '';
+
+        ALTER TABLE dbo.tblProducts ALTER COLUMN [ProductName] VARCHAR(150) NOT NULL;
+    END;
+
+    IF COL_LENGTH('dbo.tblProducts', 'Price') IS NOT NULL
+    BEGIN
+        UPDATE dbo.tblProducts
+        SET [Price] = 1.00
+        WHERE [Price] IS NULL OR [Price] <= 0;
+
+        ALTER TABLE dbo.tblProducts ALTER COLUMN [Price] DECIMAL(10,2) NOT NULL;
+
+        IF OBJECT_ID('dbo.CK_tblProducts_Price', 'C') IS NULL
+            ALTER TABLE dbo.tblProducts
+                ADD CONSTRAINT CK_tblProducts_Price CHECK ([Price] > 0);
+    END;
+
+    IF COL_LENGTH('dbo.tblProducts', 'StockQuantity') IS NOT NULL
+    BEGIN
+        UPDATE dbo.tblProducts
+        SET [StockQuantity] = 0
+        WHERE [StockQuantity] IS NULL OR [StockQuantity] < 0;
+
+        ALTER TABLE dbo.tblProducts ALTER COLUMN [StockQuantity] DECIMAL(12,2) NOT NULL;
+
+        IF OBJECT_ID('dbo.DF_tblProducts_StockQuantity', 'D') IS NULL
+            ALTER TABLE dbo.tblProducts
+                ADD CONSTRAINT DF_tblProducts_StockQuantity DEFAULT (0) FOR [StockQuantity];
+
+        IF OBJECT_ID('dbo.CK_tblProducts_StockQuantity', 'C') IS NULL
+            ALTER TABLE dbo.tblProducts
+                ADD CONSTRAINT CK_tblProducts_StockQuantity CHECK ([StockQuantity] >= 0);
+    END;
+
+    IF COL_LENGTH('dbo.tblProducts', 'ProductStatus') IS NOT NULL
+    BEGIN
+        UPDATE dbo.tblProducts
+        SET [ProductStatus] = 'Active'
+        WHERE [ProductStatus] IS NULL OR LTRIM(RTRIM([ProductStatus])) = '';
+
+        ALTER TABLE dbo.tblProducts ALTER COLUMN [ProductStatus] VARCHAR(20) NOT NULL;
+
+        IF OBJECT_ID('dbo.DF_tblProducts_ProductStatus', 'D') IS NULL
+            ALTER TABLE dbo.tblProducts
+                ADD CONSTRAINT DF_tblProducts_ProductStatus DEFAULT ('Active') FOR [ProductStatus];
+
+        IF OBJECT_ID('dbo.CK_tblProducts_ProductStatus', 'C') IS NULL
+            ALTER TABLE dbo.tblProducts
+                ADD CONSTRAINT CK_tblProducts_ProductStatus
+                    CHECK ([ProductStatus] IN ('Active', 'Inactive'));
+    END;
+
+    IF COL_LENGTH('dbo.tblProducts', 'ReorderLevel') IS NOT NULL
+        AND OBJECT_ID('dbo.CK_tblProducts_ReorderLevel', 'C') IS NULL
+    BEGIN
+        ALTER TABLE dbo.tblProducts
+            ADD CONSTRAINT CK_tblProducts_ReorderLevel CHECK ([ReorderLevel] >= 0);
+    END;
+END;");
             }
         }
 
