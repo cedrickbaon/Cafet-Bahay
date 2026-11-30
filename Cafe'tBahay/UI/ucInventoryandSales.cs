@@ -5,8 +5,8 @@ using System.Drawing;
 using System.Drawing.Printing;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Windows.Forms;
+using BusinessLogic;
 
 namespace UI
 {
@@ -504,7 +504,9 @@ namespace UI
 
                 btnSave.Click += (s, e) =>
                 {
-                    if (cmbProd.SelectedValue == null || cmbSup.SelectedValue == null || string.IsNullOrWhiteSpace(dtpDate.Text))
+                    if (!TryGetSelectedComboId(cmbProd, products, out int productId) ||
+                        !TryGetSelectedComboId(cmbSup, suppliers, out int supplierId) ||
+                        string.IsNullOrWhiteSpace(dtpDate.Text))
                     {
                         MessageBox.Show(dlg, "Please fill in all fields", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
@@ -515,17 +517,15 @@ namespace UI
                         return;
                     }
 
-                    int productId = Convert.ToInt32(cmbProd.SelectedValue);
-                    int supplierId = Convert.ToInt32(cmbSup.SelectedValue);
-                    string prodName = cmbProd.Text;
                     string supName = cmbSup.Text;
                     decimal qty = numQty.Value;
                     DateTime moveDate = dtpDate.Value.Date;
+                    string changeLabel = $"+{qty:0.##}";
+                    string reason = $"Supplier: {supName}";
 
                     try
                     {
-                        ApplyStockDelta(productId, qty, "Stock-In", $"Supplier: {supName}", moveDate);
-                        RecordMovement(moveDate, prodName, "Stock-In", $"+{qty:0.##}", $"Supplier: {supName}");
+                        ApplyStockDelta(productId, qty, "Stock-In", changeLabel, reason, moveDate);
                         MessageBox.Show(dlg, "Stock-In saved successfully", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         dlg.DialogResult = DialogResult.OK;
                         dlg.Close();
@@ -582,7 +582,7 @@ namespace UI
 
                 btnSave.Click += (s, e) =>
                 {
-                    if (cmbProd.SelectedIndex < 0 || cmbProd.SelectedValue == null)
+                    if (cmbProd.SelectedIndex < 0 || !TryGetSelectedComboId(cmbProd, products, out int productId))
                     {
                         MessageBox.Show(dlg, "Select a product first", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
@@ -598,7 +598,6 @@ namespace UI
                         return;
                     }
 
-                    int productId = Convert.ToInt32(cmbProd.SelectedValue);
                     string prodName = cmbProd.Text;
                     bool isDeduct = string.Equals(Convert.ToString(cmbMode.SelectedItem), "Deduct", StringComparison.OrdinalIgnoreCase);
                     decimal qty = numQty.Value;
@@ -625,8 +624,7 @@ namespace UI
 
                     try
                     {
-                        ApplyStockDelta(productId, delta, "Adjustment", reason, DateTime.Today);
-                        RecordMovement(DateTime.Now, prodName, "Adjustment", changeLabel, reason);
+                        ApplyStockDelta(productId, delta, "Adjustment", changeLabel, reason, DateTime.Now);
                         MessageBox.Show(dlg, "Stock adjustment saved", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         dlg.DialogResult = DialogResult.OK;
                         dlg.Close();
@@ -645,8 +643,34 @@ namespace UI
             }
         }
 
+        private static bool TryGetSelectedComboId(ComboBox combo, DataTable source, out int id)
+        {
+            id = 0;
+            if (combo == null) return false;
+
+            if (combo.SelectedValue != null && combo.SelectedValue != DBNull.Value && !(combo.SelectedValue is DataRowView))
+            {
+                return int.TryParse(Convert.ToString(combo.SelectedValue), out id);
+            }
+
+            if (combo.SelectedItem is DataRowView drv)
+            {
+                string idCol = (source != null && source.Columns.Contains("Id"))
+                    ? "Id"
+                    : drv.Row.Table.Columns[0].ColumnName;
+                if (drv.Row.Table.Columns.Contains(idCol) && drv[idCol] != DBNull.Value)
+                {
+                    return int.TryParse(Convert.ToString(drv[idCol]), out id);
+                }
+            }
+
+            return false;
+        }
+
         private void OpenMovementLogDialog()
         {
+            DataTable source = LoadMovementLogData();
+
             using (var dlg = new Form())
             {
                 dlg.Text = "Stock Movement Log";
@@ -662,7 +686,7 @@ namespace UI
                     AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                     RowHeadersVisible = false,
                     SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                    DataSource = _movementLogTable
+                    DataSource = source
                 };
 
                 var btnClose = new Button
@@ -679,27 +703,42 @@ namespace UI
             }
         }
 
-        private void ApplyStockDelta(int productId, decimal delta, string movementType, string reason, DateTime date)
+        private void ApplyStockDelta(int productId, decimal delta, string movementType, string changeLabel, string reason, DateTime date)
         {
-            // If AppServices exposes a dedicated stock method, invoke it; otherwise update via Products
-            object productsService = AppServices.Products;
-            if (productsService != null)
-            {
-                MethodInfo adjustMethod = productsService.GetType().GetMethod("AdjustStock")
-                    ?? productsService.GetType().GetMethod("StockIn");
-                if (adjustMethod != null)
-                {
-                    var parms = adjustMethod.GetParameters();
-                    if (parms.Length >= 3)
-                    {
-                        adjustMethod.Invoke(productsService, new object[] { productId, delta, reason });
-                        return;
-                    }
-                }
-            }
+            string prodName = ResolveProductName(productId);
+            string doneBy = GetLoggedInUserName();
+
+            SchemaInitializer.AdjustStockAndLogMovement(
+                AppServices.ConnectionString,
+                productId,
+                prodName,
+                delta,
+                movementType,
+                changeLabel,
+                reason,
+                doneBy,
+                date);
+
+            RecordMovement(date, prodName, movementType, changeLabel, reason, doneBy);
         }
 
-        private void RecordMovement(DateTime date, string productName, string type, string quantityChange, string reason)
+        private DataTable LoadMovementLogData()
+        {
+            try
+            {
+                DataTable dbTable = SchemaInitializer.GetMovementLog(AppServices.ConnectionString);
+                if (dbTable != null && dbTable.Rows.Count > 0)
+                    return dbTable;
+            }
+            catch
+            {
+                // Fall back to in-memory rows if database read is unavailable
+            }
+
+            return _movementLogTable;
+        }
+
+        private void RecordMovement(DateTime date, string productName, string type, string quantityChange, string reason, string doneBy)
         {
             _movementLogTable.Rows.Add(
                 date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
@@ -707,7 +746,36 @@ namespace UI
                 type,
                 quantityChange,
                 reason,
-                GetLoggedInUserName());
+                doneBy);
+        }
+
+        private string ResolveProductName(int productId)
+        {
+            try
+            {
+                DataTable products = AppServices.Products.GetAll();
+                if (products != null && products.Columns.Contains("Id"))
+                {
+                    string nameCol = products.Columns.Contains("Name")
+                        ? "Name"
+                        : (products.Columns.Count > 1 ? products.Columns[1].ColumnName : null);
+
+                    if (nameCol != null)
+                    {
+                        foreach (DataRow r in products.Rows)
+                        {
+                            if (r["Id"] != DBNull.Value && Convert.ToInt32(r["Id"]) == productId)
+                                return Convert.ToString(r[nameCol]);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback below
+            }
+
+            return $"Product #{productId}";
         }
 
         private static decimal GetCurrentProductStock(DataTable products, int productId)

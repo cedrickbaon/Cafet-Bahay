@@ -15,6 +15,143 @@ namespace BusinessLogic
             var db = new Database(connectionString);
             db.EnsureSchema();
         }
+
+        public static void AdjustStockAndLogMovement(
+            string connectionString,
+            int productId,
+            string productName,
+            decimal delta,
+            string movementType,
+            string quantityChange,
+            string reason,
+            string doneBy,
+            DateTime movementDate)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException("Connection string is missing.");
+
+            var db = new Database(connectionString);
+            using (SqlConnection connection = db.Open())
+            using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.Serializable))
+            {
+                try
+                {
+                    int updated = Database.Execute(
+                        connection,
+                        transaction,
+                        @"UPDATE dbo.tblProducts
+                          SET StockQuantity = StockQuantity + @delta
+                          WHERE ProductID = @id
+                            AND StockQuantity + @delta >= 0;",
+                        "@delta", delta,
+                        "@id", productId);
+
+                    if (updated != 1)
+                        throw new InvalidOperationException("Could not update stock. Check that the product exists and stock will not go below 0.");
+
+                    Database.Execute(
+                        connection,
+                        transaction,
+                        @"IF OBJECT_ID('dbo.StockMovements', 'U') IS NULL
+                          BEGIN
+                              CREATE TABLE dbo.StockMovements
+                              (
+                                  MovementId INT IDENTITY(1,1) PRIMARY KEY,
+                                  MovementDate DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+                                  ProductId INT NOT NULL,
+                                  ProductName NVARCHAR(150) NOT NULL,
+                                  MovementType NVARCHAR(50) NOT NULL,
+                                  QuantityDelta DECIMAL(18,2) NOT NULL,
+                                  QuantityChange NVARCHAR(50) NOT NULL,
+                                  Reason NVARCHAR(200) NOT NULL,
+                                  DoneBy NVARCHAR(100) NOT NULL
+                              );
+                          END;
+
+                          INSERT INTO dbo.StockMovements
+                              (MovementDate, ProductId, ProductName, MovementType, QuantityDelta, QuantityChange, Reason, DoneBy)
+                          VALUES
+                              (@date, @prodId, @prodName, @type, @delta, @change, @reason, @doneBy);",
+                        "@date", movementDate,
+                        "@prodId", productId,
+                        "@prodName", productName ?? string.Empty,
+                        "@type", movementType ?? string.Empty,
+                        "@delta", delta,
+                        "@change", quantityChange ?? string.Empty,
+                        "@reason", reason ?? string.Empty,
+                        "@doneBy", doneBy ?? "Admin");
+
+                    transaction.Commit();
+                }
+                catch
+                {
+                    try { transaction.Rollback(); }
+                    catch (SqlException) { }
+                    catch (InvalidOperationException) { }
+                    throw;
+                }
+            }
+        }
+
+        public static DataTable GetMovementLog(string connectionString)
+        {
+            var dt = new DataTable("MovementLog");
+            dt.Columns.Add("Date", typeof(string));
+            dt.Columns.Add("Product", typeof(string));
+            dt.Columns.Add("Type", typeof(string));
+            dt.Columns.Add("QuantityChange", typeof(string));
+            dt.Columns.Add("Reason", typeof(string));
+            dt.Columns.Add("DoneBy", typeof(string));
+
+            if (string.IsNullOrWhiteSpace(connectionString))
+                return dt;
+
+            var db = new Database(connectionString);
+            using (SqlConnection connection = db.Open())
+            {
+                DataTable rows = Database.Table(
+                    connection,
+                    null,
+                    @"IF OBJECT_ID('dbo.StockMovements', 'U') IS NULL
+                      BEGIN
+                          CREATE TABLE dbo.StockMovements
+                          (
+                              MovementId INT IDENTITY(1,1) PRIMARY KEY,
+                              MovementDate DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+                              ProductId INT NOT NULL,
+                              ProductName NVARCHAR(150) NOT NULL,
+                              MovementType NVARCHAR(50) NOT NULL,
+                              QuantityDelta DECIMAL(18,2) NOT NULL,
+                              QuantityChange NVARCHAR(50) NOT NULL,
+                              Reason NVARCHAR(200) NOT NULL,
+                              DoneBy NVARCHAR(100) NOT NULL
+                          );
+                      END;
+
+                      SELECT
+                          CONVERT(varchar(16), MovementDate, 120) AS [Date],
+                          ProductName AS [Product],
+                          MovementType AS [Type],
+                          QuantityChange AS [QuantityChange],
+                          Reason AS [Reason],
+                          DoneBy AS [DoneBy]
+                      FROM dbo.StockMovements
+                      ORDER BY MovementDate DESC, MovementId DESC;");
+
+                foreach (DataRow r in rows.Rows)
+                {
+                    dt.Rows.Add(
+                        Convert.ToString(r["Date"]),
+                        Convert.ToString(r["Product"]),
+                        Convert.ToString(r["Type"]),
+                        Convert.ToString(r["QuantityChange"]),
+                        Convert.ToString(r["Reason"]),
+                        Convert.ToString(r["DoneBy"]));
+                }
+            }
+
+            return dt;
+        }
     }
 
     public sealed class SessionContext
