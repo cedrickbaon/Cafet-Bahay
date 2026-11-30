@@ -316,11 +316,17 @@ BEGIN
     (
         SaleID INT IDENTITY(1,1) PRIMARY KEY,
         TransactionNumber VARCHAR(50) NULL,
+        CustomerName VARCHAR(150) NULL,
         SoldAtUtc DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         SaleDate DATETIME2 NOT NULL DEFAULT GETDATE(),
+        SubTotal DECIMAL(12,2) NOT NULL DEFAULT (0),
+        DiscountPercent DECIMAL(10,2) NOT NULL DEFAULT (0),
+        DiscountAmount DECIMAL(12,2) NOT NULL DEFAULT (0),
+        GrandTotal DECIMAL(12,2) NOT NULL DEFAULT (0),
         Total DECIMAL(12,2) NOT NULL DEFAULT (0),
         TotalAmount DECIMAL(12,2) NOT NULL DEFAULT (0),
-        Payment VARCHAR(50) NULL,
+        Payment DECIMAL(12,2) NOT NULL DEFAULT (0),
+        [Change] DECIMAL(12,2) NOT NULL DEFAULT (0),
         PaymentMethod VARCHAR(50) NULL,
         CashierId INT NULL,
         UserID INT NULL,
@@ -380,15 +386,21 @@ BEGIN
         ADD CONSTRAINT CK_tblUser_Status CHECK ([Status] IN ('Active', 'Inactive'));
 END;");
 
-                // 1b. Seed starter Admin using dynamic SQL so batch compilation never fails if tblUser is absent
+                // 1b. Seed starter Admin and Cashier accounts using dynamic SQL so batch compilation never fails if tblUser is absent
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
 BEGIN
     EXEC(N'
-        IF NOT EXISTS (SELECT 1 FROM dbo.tblUser)
+        IF NOT EXISTS (SELECT 1 FROM dbo.tblUser WHERE Username = ''Admin'')
         BEGIN
             INSERT INTO dbo.tblUser ([Username], [Password], [Role], [IsLocked], [FailedAttempts], [FullName], [Status])
             VALUES (''Admin'', ''admin123'', ''Admin'', 0, 0, ''Administrator'', ''Active'');
+        END;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.tblUser WHERE Username = ''Cashier'')
+        BEGIN
+            INSERT INTO dbo.tblUser ([Username], [Password], [Role], [IsLocked], [FailedAttempts], [FullName], [Status])
+            VALUES (''Cashier'', ''cashier123'', ''Cashier'', 0, 0, ''Cashier'', ''Active'');
         END;
     ');
 END;");
@@ -547,7 +559,7 @@ BEGIN
     ALTER TABLE dbo.tblProducts ADD [RowVersion] ROWVERSION NOT NULL;
 END;");
 
-                // 4b. Sales: CashierId, TransactionNumber, Payment, SoldAtUtc, SaleDate, Total, TotalAmount
+                // 4b. Sales: CashierId, TransactionNumber, CustomerName, SoldAtUtc, SaleDate, SubTotal, DiscountPercent, DiscountAmount, GrandTotal, Total, TotalAmount, Payment, Change
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.Sales', 'CashierId') IS NULL
@@ -564,9 +576,9 @@ END;");
 
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
-   AND COL_LENGTH('dbo.Sales', 'Payment') IS NULL
+   AND COL_LENGTH('dbo.Sales', 'CustomerName') IS NULL
 BEGIN
-    ALTER TABLE dbo.Sales ADD [Payment] VARCHAR(50) NULL;
+    ALTER TABLE dbo.Sales ADD [CustomerName] VARCHAR(150) NULL;
 END;");
 
                 Execute(connection, null, @"
@@ -591,6 +603,46 @@ END;");
 
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'SubTotal') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [SubTotal] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_Sales_SubTotal DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'DiscountPercent') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [DiscountPercent] DECIMAL(10,2) NOT NULL
+            CONSTRAINT DF_Sales_DiscountPercent DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'DiscountAmount') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [DiscountAmount] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_Sales_DiscountAmount DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'GrandTotal') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [GrandTotal] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_Sales_GrandTotal DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.Sales', 'Total') IS NULL
 BEGIN
     ALTER TABLE dbo.Sales
@@ -606,6 +658,26 @@ BEGIN
     ALTER TABLE dbo.Sales
         ADD [TotalAmount] DECIMAL(12,2) NOT NULL
             CONSTRAINT DF_Sales_TotalAmount DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'Payment') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [Payment] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_Sales_Payment DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'Change') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [Change] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_Sales_Change DEFAULT (0)
             WITH VALUES;
 END;");
 
