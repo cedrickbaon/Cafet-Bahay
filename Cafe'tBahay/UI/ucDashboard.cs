@@ -60,7 +60,7 @@ namespace UI
                 if (this.Visible && this.IsHandleCreated)
                     UiToolkit.Safe(RefreshDashboard);
             };
-            cmbProfitFilter.SelectedIndexChanged += (s, e) => UiToolkit.Safe(LoadProfitKpi);
+            cmbProfitFilter.SelectedIndexChanged += (s, e) => UiToolkit.Safe(LoadPeriodMetrics);
             cmbCategoryFilter.SelectedIndexChanged += (s, e) => UiToolkit.Safe(LoadTopSellingGrid);
             btnToggleCritical.Click += BtnToggleCritical_Click;
             lnkReviewLow.LinkClicked += (s, e) => ReviewLowStockClicked?.Invoke(this, EventArgs.Empty);
@@ -71,8 +71,8 @@ namespace UI
             InitializeProfitFilter();
 
             DashboardSummaryModel summary = _dashboardService.GetDashboardSummary();
-            LoadKpiSummary(summary);
-            LoadProfitKpi();
+            LoadLowStockSummary(summary);
+            LoadPeriodMetrics();
 
             List<TopSellingProductModel> allProducts = _dashboardService.GetTopSellingProducts("All Categories");
             LoadCategories(allProducts);
@@ -82,26 +82,28 @@ namespace UI
             LoadLowStockAlerts(lowStockItems);
         }
 
-        private void LoadProfitKpi()
+        private void LoadPeriodMetrics()
         {
             string period = cmbProfitFilter.SelectedItem?.ToString() ?? "All Time";
-            decimal profit = _dashboardService.GetProfitForPeriod(period);
+            DashboardPeriodMetricsModel metrics = _dashboardService.GetPeriodMetrics(period);
 
-            lblProfitValue.Text = profit.ToString("C2", _phCulture);
-            lblProfitValue.ForeColor = profit < 0m
+            lblSalesValue.Text = metrics.TotalSales.ToString("C2", _phCulture);
+            lblTxCount.Text = metrics.TransactionCount.ToString();
+
+            lblProfitValue.Text = metrics.Profit.ToString("C2", _phCulture);
+            lblProfitValue.ForeColor = metrics.Profit < 0m
                 ? Color.FromArgb(185, 28, 28)
                 : Color.FromArgb(22, 101, 52);
 
-            lblProfitCompare.Text = string.Empty;
+            if (lblProfitCompare != null)
+                lblProfitCompare.Text = string.Empty;
+
+            // Low-Stock Items is intentionally NOT updated or filtered here.
         }
 
-        private void LoadKpiSummary(DashboardSummaryModel summary)
+        private void LoadLowStockSummary(DashboardSummaryModel summary)
         {
             if (summary == null) return;
-
-            lblSalesValue.Text = summary.TodaySales.ToString("C2", _phCulture);
-
-            lblTxCount.Text = summary.TransactionsToday.ToString();
 
             lblLowCount.Text = summary.LowStockCount.ToString();
             int belowThreshold = Math.Max(0, summary.LowStockCount - summary.CriticalStockCount);

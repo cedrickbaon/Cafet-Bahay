@@ -22,6 +22,7 @@ namespace UI
         private void InitializeComponent()
         {
             pnlMainCard = new Panel();
+            btnPrintReceipt = new Button();
             dtgTopProducts = new DataGridView();
             lblTopProductsTitle = new Label();
             dtgTransactions = new DataGridView();
@@ -30,9 +31,6 @@ namespace UI
             pnlTotalProfitCard = new Panel();
             lblTotalProfitValue = new Label();
             lblTotalProfitTitle = new Label();
-            pnlVoidedCountCard = new Panel();
-            lblVoidedValue = new Label();
-            lblVoidedTitle = new Label();
             pnlCompletedCountCard = new Panel();
             lblCompletedValue = new Label();
             lblCompletedTitle = new Label();
@@ -51,7 +49,6 @@ namespace UI
             ((System.ComponentModel.ISupportInitialize)dtgTransactions).BeginInit();
             pnlSummaryRow.SuspendLayout();
             pnlTotalProfitCard.SuspendLayout();
-            pnlVoidedCountCard.SuspendLayout();
             pnlCompletedCountCard.SuspendLayout();
             pnlTotalSalesCard.SuspendLayout();
             SuspendLayout();
@@ -60,6 +57,7 @@ namespace UI
             // 
             pnlMainCard.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             pnlMainCard.BackColor = Color.White;
+            pnlMainCard.Controls.Add(btnPrintReceipt);
             pnlMainCard.Controls.Add(dtgTopProducts);
             pnlMainCard.Controls.Add(lblTopProductsTitle);
             pnlMainCard.Controls.Add(dtgTransactions);
@@ -76,6 +74,21 @@ namespace UI
             pnlMainCard.Name = "pnlMainCard";
             pnlMainCard.Size = new Size(1392, 873);
             pnlMainCard.TabIndex = 0;
+            // 
+            // btnPrintReceipt
+            // 
+            btnPrintReceipt.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnPrintReceipt.BackColor = Color.FromArgb(22, 101, 52);
+            btnPrintReceipt.FlatAppearance.BorderSize = 0;
+            btnPrintReceipt.FlatStyle = FlatStyle.Flat;
+            btnPrintReceipt.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnPrintReceipt.ForeColor = Color.White;
+            btnPrintReceipt.Location = new Point(800, 208);
+            btnPrintReceipt.Name = "btnPrintReceipt";
+            btnPrintReceipt.Size = new Size(140, 25);
+            btnPrintReceipt.TabIndex = 12;
+            btnPrintReceipt.Text = "Print Receipt";
+            btnPrintReceipt.UseVisualStyleBackColor = false;
             // 
             // dtgTopProducts
             // 
@@ -139,7 +152,6 @@ namespace UI
             pnlSummaryRow.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             pnlSummaryRow.BackColor = SystemColors.ButtonFace;
             pnlSummaryRow.Controls.Add(pnlTotalProfitCard);
-            pnlSummaryRow.Controls.Add(pnlVoidedCountCard);
             pnlSummaryRow.Controls.Add(pnlCompletedCountCard);
             pnlSummaryRow.Controls.Add(pnlTotalSalesCard);
             pnlSummaryRow.Location = new Point(20, 72);
@@ -149,13 +161,14 @@ namespace UI
             // 
             // pnlTotalProfitCard
             // 
+            pnlTotalProfitCard.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             pnlTotalProfitCard.BackColor = Color.FromArgb(248, 250, 252);
             pnlTotalProfitCard.Controls.Add(lblTotalProfitValue);
             pnlTotalProfitCard.Controls.Add(lblTotalProfitTitle);
-            pnlTotalProfitCard.Location = new Point(1016, 16);
+            pnlTotalProfitCard.Location = new Point(682, 16);
             pnlTotalProfitCard.Name = "pnlTotalProfitCard";
-            pnlTotalProfitCard.Size = new Size(323, 102);
-            pnlTotalProfitCard.TabIndex = 3;
+            pnlTotalProfitCard.Size = new Size(657, 102);
+            pnlTotalProfitCard.TabIndex = 2;
             // 
             // lblTotalProfitValue
             // 
@@ -178,38 +191,6 @@ namespace UI
             lblTotalProfitTitle.Size = new Size(132, 15);
             lblTotalProfitTitle.TabIndex = 1;
             lblTotalProfitTitle.Text = "TOTAL NET PROFIT";
-            // 
-            // pnlVoidedCountCard
-            // 
-            pnlVoidedCountCard.BackColor = Color.FromArgb(248, 250, 252);
-            pnlVoidedCountCard.Controls.Add(lblVoidedValue);
-            pnlVoidedCountCard.Controls.Add(lblVoidedTitle);
-            pnlVoidedCountCard.Location = new Point(682, 16);
-            pnlVoidedCountCard.Name = "pnlVoidedCountCard";
-            pnlVoidedCountCard.Size = new Size(323, 102);
-            pnlVoidedCountCard.TabIndex = 2;
-            // 
-            // lblVoidedValue
-            // 
-            lblVoidedValue.AutoSize = true;
-            lblVoidedValue.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-            lblVoidedValue.ForeColor = Color.FromArgb(185, 28, 28);
-            lblVoidedValue.Location = new Point(16, 48);
-            lblVoidedValue.Name = "lblVoidedValue";
-            lblVoidedValue.Size = new Size(28, 32);
-            lblVoidedValue.TabIndex = 0;
-            lblVoidedValue.Text = "0";
-            // 
-            // lblVoidedTitle
-            // 
-            lblVoidedTitle.AutoSize = true;
-            lblVoidedTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
-            lblVoidedTitle.ForeColor = Color.FromArgb(100, 116, 139);
-            lblVoidedTitle.Location = new Point(16, 16);
-            lblVoidedTitle.Name = "lblVoidedTitle";
-            lblVoidedTitle.Size = new Size(166, 15);
-            lblVoidedTitle.TabIndex = 1;
-            lblVoidedTitle.Text = "VOIDED RECEIPTS IN RANGE";
             // 
             // pnlCompletedCountCard
             // 
@@ -341,9 +322,9 @@ namespace UI
             lblSubtitle.ForeColor = Color.FromArgb(100, 116, 139);
             lblSubtitle.Location = new Point(22, 50);
             lblSubtitle.Name = "lblSubtitle";
-            lblSubtitle.Size = new Size(591, 19);
+            lblSubtitle.Size = new Size(520, 19);
             lblSubtitle.TabIndex = 10;
-            lblSubtitle.Text = "Filter transactions by date range, review top-selling items, or void completed sales (Admin only)";
+            lblSubtitle.Text = "Filter transactions by date range, review top-selling items, or print receipts";
             // 
             // lblTitle
             // 
@@ -371,8 +352,6 @@ namespace UI
             pnlSummaryRow.ResumeLayout(false);
             pnlTotalProfitCard.ResumeLayout(false);
             pnlTotalProfitCard.PerformLayout();
-            pnlVoidedCountCard.ResumeLayout(false);
-            pnlVoidedCountCard.PerformLayout();
             pnlCompletedCountCard.ResumeLayout(false);
             pnlCompletedCountCard.PerformLayout();
             pnlTotalSalesCard.ResumeLayout(false);
@@ -397,13 +376,11 @@ namespace UI
         private Panel pnlCompletedCountCard;
         private Label lblCompletedTitle;
         private Label lblCompletedValue;
-        private Panel pnlVoidedCountCard;
-        private Label lblVoidedTitle;
-        private Label lblVoidedValue;
         private Panel pnlTotalProfitCard;
         private Label lblTotalProfitTitle;
         private Label lblTotalProfitValue;
         private Label lblTransactionsTitle;
+        private Button btnPrintReceipt;
         private DataGridView dtgTransactions;
         private Label lblTopProductsTitle;
         private DataGridView dtgTopProducts;

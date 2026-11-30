@@ -1,229 +1,185 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Drawing.Printing;
+using System.Globalization;
 using System.Windows.Forms;
-using System.Reflection;
-
+using BusinessLogic;
 
 namespace UI
 {
     public partial class ucSalesReport : UserControl
     {
+        private readonly CultureInfo _phCulture = new CultureInfo("en-PH");
+        private ReceiptPrintDataModel _activeReceiptToPrint;
+
         public ucSalesReport()
         {
             InitializeComponent();
-            dtpFromDate.Value = DateTime.Today.AddDays(-30);
-            dtpToDate.Value = DateTime.Today;
-
-            ConfigureGrids();
-            btnFilter.Click += (s, e) => UiToolkit.Safe(LoadSalesReport);
-            dtgTransactions.CellContentClick += DtgTransactions_CellContentClick;
-
-            UiToolkit.Safe(LoadSalesReport);
+            InitializeDateDefaults();
+            WireEvents();
         }
 
-        private void ConfigureGrids()
+        private void InitializeDateDefaults()
         {
-            dtgTransactions.AutoGenerateColumns = false;
-            dtgTransactions.ReadOnly = true;
-            dtgTransactions.Columns.Clear();
-            dtgTransactions.Columns.AddRange(new DataGridViewColumn[]
-            {
-                new DataGridViewTextBoxColumn { Name = "colReceiptNo", HeaderText = "Receipt No.", DataPropertyName = "ReceiptNo", ReadOnly = true, FillWeight = 150F },
-                new DataGridViewTextBoxColumn { Name = "colDate", HeaderText = "Date", DataPropertyName = "Date", ReadOnly = true, FillWeight = 135F },
-                new DataGridViewTextBoxColumn { Name = "colCashier", HeaderText = "Cashier", DataPropertyName = "Cashier", ReadOnly = true, FillWeight = 150F },
-                new DataGridViewTextBoxColumn
-                {
-                    Name = "colTotal",
-                    HeaderText = "Total (₱)",
-                    DataPropertyName = "Total",
-                    ReadOnly = true,
-                    FillWeight = 115F,
-                    DefaultCellStyle = new DataGridViewCellStyle { Format = "₱#,##0.00" }
-                },
-                new DataGridViewTextBoxColumn { Name = "colStatus", HeaderText = "Status", DataPropertyName = "Status", ReadOnly = true, FillWeight = 100F }
-            });
-
-            if (IsCurrentUserAdmin())
-            {
-                dtgTransactions.Columns.Add(new DataGridViewButtonColumn
-                {
-                    Name = "colVoidAction",
-                    HeaderText = "Admin Action",
-                    ReadOnly = true,
-                    Text = "Void Sale",
-                    UseColumnTextForButtonValue = true,
-                    FillWeight = 105F
-                });
-            }
-
-            dtgTopProducts.AutoGenerateColumns = false;
-            dtgTopProducts.ReadOnly = true;
-            dtgTopProducts.Columns.Clear();
-            dtgTopProducts.Columns.AddRange(new DataGridViewColumn[]
-            {
-                new DataGridViewTextBoxColumn { Name = "colProduct", HeaderText = "Product", DataPropertyName = "Product", ReadOnly = true, FillWeight = 180F },
-                new DataGridViewTextBoxColumn { Name = "colSold", HeaderText = "Sold", DataPropertyName = "Sold", ReadOnly = true, FillWeight = 75F },
-                new DataGridViewTextBoxColumn
-                {
-                    Name = "colRevenue",
-                    HeaderText = "Revenue",
-                    DataPropertyName = "Revenue",
-                    ReadOnly = true,
-                    FillWeight = 105F,
-                    DefaultCellStyle = new DataGridViewCellStyle { Format = "₱#,##0.00" }
-                }
-            });
+            DateTime today = DateTime.Today;
+            dtpFromDate.Value = new DateTime(today.Year, today.Month, 1);
+            dtpToDate.Value = today;
         }
 
-        private void LoadSalesReport()
+        private void WireEvents()
         {
-            if (dtpFromDate.Value.Date > dtpToDate.Value.Date)
-                throw new ArgumentException("End date must not be before start date.");
-
-            TimeZoneInfo tz;
-            try { tz = TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time"); }
-            catch (TimeZoneNotFoundException) { tz = TimeZoneInfo.Local; }
-
-            DateTime fromUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(dtpFromDate.Value.Date, DateTimeKind.Unspecified), tz);
-            DateTime toUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(dtpToDate.Value.Date.AddDays(1), DateTimeKind.Unspecified), tz);
-
-            DataTable salesTable = AppServices.Reports.Sales(fromUtc, toUtc);
-            dtgTransactions.DataSource = salesTable;
-            dtgTransactions.ClearSelection();
-
-            decimal completedTotal = 0m;
-            int completedCount = 0;
-            int voidedCount = 0;
-
-            if (salesTable != null)
-            {
-                foreach (DataRow row in salesTable.Rows)
-                {
-                    string status = HasColumn(row, "Status") ? Convert.ToString(row["Status"]) : "Completed";
-                    bool isVoided = string.Equals(status, "Voided", StringComparison.OrdinalIgnoreCase) ||
-                                    string.Equals(status, "Void", StringComparison.OrdinalIgnoreCase);
-
-                    if (isVoided)
-                    {
-                        voidedCount++;
-                    }
-                    else
-                    {
-                        completedCount++;
-                        if (HasColumn(row, "Total") && row["Total"] != DBNull.Value)
-                            completedTotal += Convert.ToDecimal(row["Total"]);
-                    }
-                }
-            }
-
-            lblTotalSalesValue.Text = $"₱{completedTotal:N2}";
-            lblCompletedValue.Text = completedCount.ToString();
-            lblVoidedValue.Text = voidedCount.ToString();
-
-            LoadTopSellingProducts(fromUtc, toUtc);
+            this.Load += (s, e) => UiToolkit.Safe(ApplyFilter);
+            btnFilter.Click += (s, e) => UiToolkit.Safe(ApplyFilter);
+            btnPrintReceipt.Click += (s, e) => UiToolkit.Safe(PrintSelectedTransactionReceipt);
         }
 
-        private void LoadTopSellingProducts(DateTime fromUtc, DateTime toUtc)
+        private void ApplyFilter()
         {
-            DataTable topTable = null;
-            object reportsService = AppServices.Reports;
-            if (reportsService != null)
+            SalesReportSummaryModel report = SalesReportHelper.LoadReport(
+                AppServices.ConnectionString,
+                dtpFromDate.Value.Date,
+                dtpToDate.Value.Date);
+
+            lblTotalSalesValue.Text = report.TotalCompletedSales.ToString("C2", _phCulture);
+            lblCompletedValue.Text = report.CompletedReceipts.ToString();
+            lblTotalProfitValue.Text = report.TotalNetProfit.ToString("C2", _phCulture);
+            lblTotalProfitValue.ForeColor = report.TotalNetProfit < 0m
+                ? Color.FromArgb(185, 28, 28)
+                : Color.FromArgb(22, 101, 52);
+
+            var txTable = new DataTable();
+            txTable.Columns.Add("SaleId", typeof(int));
+            txTable.Columns.Add("Receipt No.", typeof(string));
+            txTable.Columns.Add("Date", typeof(string));
+            txTable.Columns.Add("Cashier", typeof(string));
+            txTable.Columns.Add("Total (₱)", typeof(string));
+            txTable.Columns.Add("Status", typeof(string));
+
+            foreach (var tx in report.Transactions)
             {
-                MethodInfo topMethod = reportsService.GetType().GetMethod("TopSellingProducts")
-                    ?? reportsService.GetType().GetMethod("TopProducts");
-                if (topMethod != null && topMethod.GetParameters().Length == 2)
-                {
-                    topTable = topMethod.Invoke(reportsService, new object[] { fromUtc, toUtc }) as DataTable;
-                }
+                txTable.Rows.Add(
+                    tx.SaleId,
+                    tx.ReceiptNo,
+                    tx.Date.ToString("yyyy-MM-dd HH:mm:ss"),
+                    tx.Cashier,
+                    tx.Total.ToString("C2", _phCulture),
+                    tx.Status);
             }
 
+            dtgTransactions.DataSource = null;
+            dtgTransactions.DataSource = txTable;
+            if (dtgTransactions.Columns.Contains("SaleId"))
+                dtgTransactions.Columns["SaleId"].Visible = false;
+
+            var topTable = new DataTable();
+            topTable.Columns.Add("Product", typeof(string));
+            topTable.Columns.Add("Sold", typeof(decimal));
+            topTable.Columns.Add("Revenue", typeof(string));
+
+            foreach (var item in report.TopSellingProducts)
+            {
+                topTable.Rows.Add(
+                    item.Product,
+                    item.Sold,
+                    item.Revenue.ToString("C2", _phCulture));
+            }
+
+            dtgTopProducts.DataSource = null;
             dtgTopProducts.DataSource = topTable;
-            dtgTopProducts.ClearSelection();
         }
 
-        private void DtgTransactions_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        private void PrintSelectedTransactionReceipt()
         {
-            if (e.RowIndex < 0 || !IsCurrentUserAdmin()) return;
-            if (dtgTransactions.Columns[e.ColumnIndex].Name != "colVoidAction") return;
-            if (!(dtgTransactions.Rows[e.RowIndex].DataBoundItem is DataRowView rowView)) return;
-
-            string receiptNo = HasColumn(rowView.Row, "ReceiptNo") ? Convert.ToString(rowView["ReceiptNo"]) : "";
-            string status = HasColumn(rowView.Row, "Status") ? Convert.ToString(rowView["Status"]) : "Completed";
-
-            if (string.Equals(status, "Voided", StringComparison.OrdinalIgnoreCase))
+            if (dtgTransactions.CurrentRow == null)
             {
-                MessageBox.Show(this, "This sale is already voided.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "Select a transaction row first to print its receipt.", "Print Receipt", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            if (MessageBox.Show(this, $"Void receipt {receiptNo}?", "Confirm Void Sale", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+            object idObj = dtgTransactions.CurrentRow.Cells["SaleId"]?.Value;
+            if (idObj == null || !int.TryParse(Convert.ToString(idObj), out int saleId) || saleId <= 0)
+            {
+                MessageBox.Show(this, "Could not determine the selected transaction ID.", "Print Receipt", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
+            }
 
-            UiToolkit.Safe(() =>
+            _activeReceiptToPrint = SalesReportHelper.GetReceiptForSale(AppServices.ConnectionString, saleId);
+            if (_activeReceiptToPrint == null)
             {
-                object saleId = HasColumn(rowView.Row, "Id") ? rowView["Id"] : (HasColumn(rowView.Row, "SaleId") ? rowView["SaleId"] : null);
-                TryVoidSale(saleId, receiptNo);
-                LoadSalesReport();
-                UiToolkit.Info("Sale voided.");
-            });
-        }
+                MessageBox.Show(this, "Transaction details were not found in the database.", "Print Receipt", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
-        private static void TryVoidSale(object saleId, string receiptNo)
-        {
-            object appServicesType = typeof(AppServices);
-            PropertyInfo salesProp = ((Type)appServicesType).GetProperty("Sales");
-            object salesService = salesProp?.GetValue(null);
-            if (salesService != null)
+            using (var doc = new PrintDocument())
             {
-                MethodInfo voidMethod = salesService.GetType().GetMethod("VoidSale")
-                    ?? salesService.GetType().GetMethod("Void");
-                if (voidMethod != null)
+                doc.DocumentName = $"Receipt_{_activeReceiptToPrint.ReceiptNo}";
+                doc.PrintPage += PrintReceiptPage;
+
+                using (var preview = new PrintPreviewDialog())
                 {
-                    var parms = voidMethod.GetParameters();
-                    if (parms.Length == 1)
-                    {
-                        object arg = parms[0].ParameterType == typeof(int) && saleId != null && saleId != DBNull.Value
-                            ? (object)Convert.ToInt32(saleId)
-                            : receiptNo;
-                        voidMethod.Invoke(salesService, new[] { arg });
-                    }
+                    preview.Document = doc;
+                    preview.Width = 460;
+                    preview.Height = 680;
+                    preview.ShowDialog(this);
                 }
             }
         }
 
-        private static bool IsCurrentUserAdmin()
+        private void PrintReceiptPage(object sender, PrintPageEventArgs e)
         {
-            try
-            {
-                object session = AppServices.Session;
-                if (session != null)
-                {
-                    foreach (string propName in new[] { "Role", "UserRole", "CurrentRole" })
-                    {
-                        var prop = session.GetType().GetProperty(propName);
-                        if (prop != null)
-                        {
-                            string role = Convert.ToString(prop.GetValue(session));
-                            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
-                                return true;
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // Default to non-admin if session role is not exposed
-            }
-            return false;
-        }
+            if (_activeReceiptToPrint == null)
+                return;
 
-        private static bool HasColumn(DataRow row, string col) =>
-            row != null && row.Table != null && row.Table.Columns.Contains(col);
+            Graphics g = e.Graphics;
+            float x = 16f;
+            float y = 16f;
+            float lineHeight = 18f;
+
+            using (var titleFont = new Font("Consolas", 12f, FontStyle.Bold))
+            using (var bodyFont = new Font("Consolas", 9.5f, FontStyle.Regular))
+            using (var boldFont = new Font("Consolas", 9.5f, FontStyle.Bold))
+            {
+                g.DrawString("CAFE'T BAHAY (REPRINT)", titleFont, Brushes.Black, x, y);
+                y += lineHeight + 4f;
+                g.DrawString($"Receipt No: {_activeReceiptToPrint.ReceiptNo}", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"Date:       {_activeReceiptToPrint.SoldAt:yyyy-MM-dd HH:mm:ss}", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"Cashier:    {_activeReceiptToPrint.CashierName}", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"Customer:   {_activeReceiptToPrint.CustomerName}", bodyFont, Brushes.Black, x, y);
+                y += lineHeight + 6f;
+
+                g.DrawString("----------------------------------------", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+
+                foreach (DataRow row in _activeReceiptToPrint.Items.Rows)
+                {
+                    string prod = Convert.ToString(row["Product"]);
+                    decimal qty = row["Qty"] != DBNull.Value ? Convert.ToDecimal(row["Qty"]) : 0m;
+                    decimal total = row["LineTotal"] != DBNull.Value ? Convert.ToDecimal(row["LineTotal"]) : 0m;
+
+                    g.DrawString($"{prod} (x{qty:0.##})", bodyFont, Brushes.Black, x, y);
+                    y += lineHeight;
+                    g.DrawString($"   {total.ToString("C2", _phCulture)}", bodyFont, Brushes.Black, x, y);
+                    y += lineHeight;
+                }
+
+                g.DrawString("----------------------------------------", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"Subtotal: {_activeReceiptToPrint.SubTotal.ToString("C2", _phCulture)}", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"Discount: {_activeReceiptToPrint.DiscountAmount.ToString("C2", _phCulture)}", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"TOTAL:    {_activeReceiptToPrint.GrandTotal.ToString("C2", _phCulture)}", boldFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"Payment:  {_activeReceiptToPrint.Payment.ToString("C2", _phCulture)}", bodyFont, Brushes.Black, x, y);
+                y += lineHeight;
+                g.DrawString($"Change:   {_activeReceiptToPrint.Change.ToString("C2", _phCulture)}", bodyFont, Brushes.Black, x, y);
+            }
+
+            e.HasMorePages = false;
+        }
     }
 }

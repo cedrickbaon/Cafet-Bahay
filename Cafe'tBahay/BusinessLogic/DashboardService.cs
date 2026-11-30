@@ -8,6 +8,13 @@ using System.Reflection;
 
 namespace BusinessLogic
 {
+    public sealed class DashboardPeriodMetricsModel
+    {
+        public decimal TotalSales { get; set; }
+        public int TransactionCount { get; set; }
+        public decimal Profit { get; set; }
+    }
+
     public class DashboardService
     {
         private readonly string _connectionString;
@@ -86,10 +93,11 @@ namespace BusinessLogic
             return summary;
         }
 
-        public decimal GetProfitForPeriod(string periodFilter)
+        public DashboardPeriodMetricsModel GetPeriodMetrics(string periodFilter)
         {
+            var metrics = new DashboardPeriodMetricsModel();
             string connStr = RequireConnectionString();
-            string normalized = string.IsNullOrWhiteSpace(periodFilter) ? "All Time" : periodFilter.Trim();
+            string normalized = string.IsNullOrWhiteSpace(periodFilter) ? "Today" : periodFilter.Trim();
 
             GetUtcPeriodRange(normalized, out DateTime? startUtc, out DateTime? endUtc);
 
@@ -99,6 +107,8 @@ namespace BusinessLogic
 
                 using (var cmd = new SqlCommand(@"
                     SELECT
+                        ISNULL(SUM(s.Total), 0) AS TotalSales,
+                        COUNT(s.SaleId) AS TransactionCount,
                         ISNULL(SUM(s.Total - ISNULL(sc.SaleCost, 0)), 0) AS NetProfit
                     FROM dbo.Sales s
                     LEFT JOIN (
@@ -115,10 +125,24 @@ namespace BusinessLogic
                     cmd.Parameters.Add("@startUtc", SqlDbType.DateTime2).Value = startUtc.HasValue ? (object)startUtc.Value : DBNull.Value;
                     cmd.Parameters.Add("@endUtc", SqlDbType.DateTime2).Value = endUtc.HasValue ? (object)endUtc.Value : DBNull.Value;
 
-                    object val = cmd.ExecuteScalar();
-                    return val != null && val != DBNull.Value ? Convert.ToDecimal(val) : 0m;
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            metrics.TotalSales = reader["TotalSales"] != DBNull.Value ? Convert.ToDecimal(reader["TotalSales"]) : 0m;
+                            metrics.TransactionCount = reader["TransactionCount"] != DBNull.Value ? Convert.ToInt32(reader["TransactionCount"]) : 0;
+                            metrics.Profit = reader["NetProfit"] != DBNull.Value ? Convert.ToDecimal(reader["NetProfit"]) : 0m;
+                        }
+                    }
                 }
             }
+
+            return metrics;
+        }
+
+        public decimal GetProfitForPeriod(string periodFilter)
+        {
+            return GetPeriodMetrics(periodFilter).Profit;
         }
 
         public List<LowStockAlertModel> GetLowStockAlerts(bool criticalOnly = false)
