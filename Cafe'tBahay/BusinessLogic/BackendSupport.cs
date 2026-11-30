@@ -262,6 +262,15 @@ BEGIN
         ADD CONSTRAINT CK_tblUser_Status CHECK ([Status] IN ('Active', 'Inactive'));
 END;");
 
+                // 1b. Seed starter Admin only when dbo.tblUser exists and has no rows yet
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM dbo.tblUser)
+BEGIN
+    INSERT INTO dbo.tblUser ([Username], [Password], [Role], [IsLocked], [FullName], [Status])
+    VALUES ('Admin', 'admin123', 'Admin', 0, 'Administrator', 'Active');
+END;");
+
                 // 2. tblCategory: Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblCategory', 'U') IS NOT NULL
