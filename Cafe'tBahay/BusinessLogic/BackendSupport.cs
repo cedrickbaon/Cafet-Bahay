@@ -282,6 +282,7 @@ BEGIN
         ContactNumber VARCHAR(30) NULL,
         EmailAddress VARCHAR(254) NULL,
         Address VARCHAR(500) NOT NULL,
+        [Notes/Remarks(Optional)] VARCHAR(255) NULL,
         Status VARCHAR(20) NOT NULL DEFAULT ('Active')
     );
 END;");
@@ -303,7 +304,8 @@ BEGIN
         Unit VARCHAR(30) NULL,
         PackSize VARCHAR(100) NULL,
         ProductStatus VARCHAR(20) NOT NULL DEFAULT ('Active'),
-        Status VARCHAR(20) NOT NULL DEFAULT ('Active')
+        Status VARCHAR(20) NOT NULL DEFAULT ('Active'),
+        RowVersion ROWVERSION NOT NULL
     );
 END;");
 
@@ -313,54 +315,17 @@ BEGIN
     CREATE TABLE dbo.Sales
     (
         SaleID INT IDENTITY(1,1) PRIMARY KEY,
+        TransactionNumber VARCHAR(50) NULL,
         SoldAtUtc DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         SaleDate DATETIME2 NOT NULL DEFAULT GETDATE(),
         Total DECIMAL(12,2) NOT NULL DEFAULT (0),
         TotalAmount DECIMAL(12,2) NOT NULL DEFAULT (0),
+        Payment VARCHAR(50) NULL,
         PaymentMethod VARCHAR(50) NULL,
+        CashierId INT NULL,
         UserID INT NULL,
         Status VARCHAR(20) NOT NULL DEFAULT ('Completed')
     );
-END;");
-
-                Execute(connection, null, @"
-IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
-   AND COL_LENGTH('dbo.Sales', 'SoldAtUtc') IS NULL
-BEGIN
-    ALTER TABLE dbo.Sales
-        ADD [SoldAtUtc] DATETIME2 NOT NULL
-            CONSTRAINT DF_Sales_SoldAtUtc DEFAULT (SYSUTCDATETIME())
-            WITH VALUES;
-END;");
-
-                Execute(connection, null, @"
-IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
-   AND COL_LENGTH('dbo.Sales', 'SaleDate') IS NULL
-BEGIN
-    ALTER TABLE dbo.Sales
-        ADD [SaleDate] DATETIME2 NOT NULL
-            CONSTRAINT DF_Sales_SaleDate DEFAULT (GETDATE())
-            WITH VALUES;
-END;");
-
-                Execute(connection, null, @"
-IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
-   AND COL_LENGTH('dbo.Sales', 'Total') IS NULL
-BEGIN
-    ALTER TABLE dbo.Sales
-        ADD [Total] DECIMAL(12,2) NOT NULL
-            CONSTRAINT DF_Sales_Total DEFAULT (0)
-            WITH VALUES;
-END;");
-
-                Execute(connection, null, @"
-IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
-   AND COL_LENGTH('dbo.Sales', 'TotalAmount') IS NULL
-BEGIN
-    ALTER TABLE dbo.Sales
-        ADD [TotalAmount] DECIMAL(12,2) NOT NULL
-            CONSTRAINT DF_Sales_TotalAmount DEFAULT (0)
-            WITH VALUES;
 END;");
 
                 Execute(connection, null, @"
@@ -468,7 +433,7 @@ BEGIN
     END;
 END;");
 
-                // 3. tblSupplierTable: rename if needed, ContactPerson & Status
+                // 3. tblSupplierTable: rename if needed, ContactPerson, Notes/Remarks(Optional) & Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NULL AND OBJECT_ID('dbo.tblSupplier', 'U') IS NOT NULL
 BEGIN
@@ -480,6 +445,13 @@ IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.tblSupplierTable', 'ContactPerson') IS NULL
 BEGIN
     ALTER TABLE dbo.tblSupplierTable ADD [ContactPerson] VARCHAR(150) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblSupplierTable', 'Notes/Remarks(Optional)') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblSupplierTable ADD [Notes/Remarks(Optional)] VARCHAR(255) NULL;
 END;");
 
                 Execute(connection, null, @"
@@ -507,7 +479,7 @@ BEGIN
     END;
 END;");
 
-                // 4. tblProducts: Size, Unit, PackSize, ReorderLevel, CostPrice, Status
+                // 4. tblProducts: Size, Unit, PackSize, ReorderLevel, CostPrice, Status & RowVersion
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.tblProducts', 'Size') IS NULL
@@ -566,6 +538,75 @@ BEGIN
     UPDATE dbo.tblProducts
     SET [ProductStatus] = 'Active'
     WHERE [ProductStatus] IS NULL OR LTRIM(RTRIM([ProductStatus])) = '';
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'RowVersion') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblProducts ADD [RowVersion] ROWVERSION NOT NULL;
+END;");
+
+                // 4b. Sales: CashierId, TransactionNumber, Payment, SoldAtUtc, SaleDate, Total, TotalAmount
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'CashierId') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales ADD [CashierId] INT NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'TransactionNumber') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales ADD [TransactionNumber] VARCHAR(50) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'Payment') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales ADD [Payment] VARCHAR(50) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'SoldAtUtc') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [SoldAtUtc] DATETIME2 NOT NULL
+            CONSTRAINT DF_Sales_SoldAtUtc DEFAULT (SYSUTCDATETIME())
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'SaleDate') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [SaleDate] DATETIME2 NOT NULL
+            CONSTRAINT DF_Sales_SaleDate DEFAULT (GETDATE())
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'Total') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [Total] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_Sales_Total DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.Sales', 'TotalAmount') IS NULL
+BEGIN
+    ALTER TABLE dbo.Sales
+        ADD [TotalAmount] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_Sales_TotalAmount DEFAULT (0)
+            WITH VALUES;
 END;");
 
                 // 5. SaleItems: UnitCost & Subtotal
