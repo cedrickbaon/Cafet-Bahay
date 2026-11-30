@@ -94,10 +94,16 @@ namespace BusinessLogic.Repository
         {
             using (SqlConnection connection = Open())
             {
-                // 1. tblUser: Status column & check constraint
+                // 1. tblUser: FullName, Status column & check constraint
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
 BEGIN
+    IF COL_LENGTH('dbo.tblUser', 'FullName') IS NULL
+    BEGIN
+        ALTER TABLE dbo.tblUser
+            ADD [FullName] VARCHAR(150) NULL;
+    END;
+
     IF COL_LENGTH('dbo.tblUser', 'Status') IS NULL
     BEGIN
         ALTER TABLE dbo.tblUser
@@ -153,7 +159,7 @@ BEGIN
     IF COL_LENGTH('dbo.tblSupplierTable', 'ProductSupplied') IS NOT NULL
         ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ProductSupplied] VARCHAR(200) NULL;
 
-    IF COL_LENGTH('dbo.tblSupplierTable', 'ContactPerson') IS NOT NULL
+    IF COL_LENGTH('dbo.tblSupplierTable', 'ContactPerson') IS NULL
         ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ContactPerson] VARCHAR(150) NULL;
 
     IF COL_LENGTH('dbo.tblSupplierTable', 'ContactNumber') IS NOT NULL

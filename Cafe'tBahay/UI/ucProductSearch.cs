@@ -26,6 +26,84 @@ namespace UI
             dtgSearchResults.AllowUserToDeleteRows = false;
             dtgSearchResults.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dtgSearchResults.MultiSelect = false;
+
+            dtgSearchResults.Columns.Clear();
+
+            colProductName = new DataGridViewTextBoxColumn
+            {
+                Name = "colProductName",
+                HeaderText = "Product Name",
+                DataPropertyName = "Name",
+                FillWeight = 22
+            };
+
+            colCategory = new DataGridViewTextBoxColumn
+            {
+                Name = "colCategory",
+                HeaderText = "Category",
+                DataPropertyName = "Category",
+                FillWeight = 15
+            };
+
+            colSupplier = new DataGridViewTextBoxColumn
+            {
+                Name = "colSupplier",
+                HeaderText = "Supplier",
+                DataPropertyName = "SupplierName",
+                FillWeight = 16
+            };
+
+            colSize = new DataGridViewTextBoxColumn
+            {
+                Name = "colSize",
+                HeaderText = "Size",
+                DataPropertyName = "Size",
+                FillWeight = 10
+            };
+
+            colUnit = new DataGridViewTextBoxColumn
+            {
+                Name = "colUnit",
+                HeaderText = "Unit",
+                DataPropertyName = "Unit",
+                FillWeight = 9
+            };
+
+            colPrice = new DataGridViewTextBoxColumn
+            {
+                Name = "colPrice",
+                HeaderText = "Price",
+                DataPropertyName = "Price",
+                FillWeight = 10,
+                DefaultCellStyle = new DataGridViewCellStyle { Format = "N2" }
+            };
+
+            colCurrentStock = new DataGridViewTextBoxColumn
+            {
+                Name = "colCurrentStock",
+                HeaderText = "Current Stock",
+                DataPropertyName = "StockQuantity",
+                FillWeight = 9,
+                DefaultCellStyle = new DataGridViewCellStyle { Format = "N2" }
+            };
+
+            colStockStatus = new DataGridViewTextBoxColumn
+            {
+                Name = "colStockStatus",
+                HeaderText = "Stock Status",
+                DataPropertyName = "StockStatus",
+                FillWeight = 9
+            };
+
+            dtgSearchResults.Columns.AddRange(
+                colProductName,
+                colCategory,
+                colSupplier,
+                colSize,
+                colUnit,
+                colPrice,
+                colCurrentStock,
+                colStockStatus);
         }
 
         private void WireEvents()

@@ -10,6 +10,11 @@ namespace UI
     public partial class ucUserRole : UserControl
     {
         private DataTable _usersTable;
+        private static readonly HashSet<string> ReservedRoleUsernames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Admin",
+            "Cashier"
+        };
 
         public ucUserRole()
         {
@@ -30,6 +35,7 @@ namespace UI
             dtgUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dtgUsers.MultiSelect = false;
             colDeactivateAction.UseColumnTextForButtonValue = false;
+            colFullName.DataPropertyName = "FullName";
         }
 
         private void WireEvents()
@@ -66,8 +72,41 @@ namespace UI
             }
 
             NormalizeStatusColumn(dt);
+            EnsureFullNameColumn(dt);
             _usersTable = dt;
             ApplyFilter();
+        }
+
+        private static void EnsureFullNameColumn(DataTable dt)
+        {
+            if (dt == null) return;
+
+            if (!dt.Columns.Contains("FullName"))
+            {
+                dt.Columns.Add("FullName", typeof(string));
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                string existingFullName = GetStr(row, "FullName").Trim();
+                string altName = HasColumn(row, "Name") ? GetStr(row, "Name").Trim() : string.Empty;
+                string username = GetStr(row, "Username").Trim();
+
+                if (!string.IsNullOrWhiteSpace(existingFullName) &&
+                    !string.Equals(existingFullName, username, StringComparison.OrdinalIgnoreCase))
+                {
+                    row["FullName"] = existingFullName;
+                }
+                else if (!string.IsNullOrWhiteSpace(altName) &&
+                         !string.Equals(altName, username, StringComparison.OrdinalIgnoreCase))
+                {
+                    row["FullName"] = altName;
+                }
+                else
+                {
+                    row["FullName"] = string.IsNullOrWhiteSpace(existingFullName) ? "—" : existingFullName;
+                }
+            }
         }
 
         private static void NormalizeStatusColumn(DataTable dt)
@@ -183,13 +222,7 @@ namespace UI
                 filters.Add($"[Status] = '{statusFilter.Replace("'", "''")}'");
             }
 
-            if (_usersTable.Columns.Contains("FullName"))
-                colFullName.DataPropertyName = "FullName";
-            else if (_usersTable.Columns.Contains("Name"))
-                colFullName.DataPropertyName = "Name";
-            else
-                colFullName.DataPropertyName = "Username";
-
+            colFullName.DataPropertyName = "FullName";
             view.RowFilter = filters.Count > 0 ? string.Join(" AND ", filters) : "";
             dtgUsers.DataSource = view;
             RefreshActionButtonTexts();
@@ -217,6 +250,31 @@ namespace UI
             return string.Equals(status, "Inactive", StringComparison.OrdinalIgnoreCase);
         }
 
+        private bool IsUsernameTakenOrRoleName(string username, int? excludeUserId = null)
+        {
+            string candidate = (username ?? string.Empty).Trim();
+            if (ReservedRoleUsernames.Contains(candidate))
+                return true;
+
+            if (_usersTable != null && HasColumn(_usersTable, "Username"))
+            {
+                foreach (DataRow row in _usersTable.Rows)
+                {
+                    if (excludeUserId.HasValue && HasColumn(row, "Id") && row["Id"] != DBNull.Value &&
+                        Convert.ToInt32(row["Id"]) == excludeUserId.Value)
+                    {
+                        continue;
+                    }
+
+                    string existingUsername = GetStr(row, "Username").Trim();
+                    if (string.Equals(existingUsername, candidate, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         private void OpenAddUserForm()
         {
             using (var form = new UserForm())
@@ -224,8 +282,32 @@ namespace UI
                 if (form.ShowDialog(this) == DialogResult.OK && form.ResultUser != null)
                 {
                     var u = form.ResultUser;
-                    AppServices.Users.Create(u.Username, u.Password, u.Role);
-                    TryUpdateFullNameByUsername(u.Username, u.FullName);
+                    string cleanUsername = (u.Username ?? string.Empty).Trim();
+
+                    if (ReservedRoleUsernames.Contains(cleanUsername))
+                    {
+                        MessageBox.Show(
+                            this,
+                            "Username cannot be the same as a role name (Admin or Cashier). Please pick a different username.",
+                            "Invalid Username",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    if (IsUsernameTakenOrRoleName(cleanUsername))
+                    {
+                        MessageBox.Show(
+                            this,
+                            $"The username \"{cleanUsername}\" is already in use. Please pick a different username.",
+                            "Duplicate Username",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    AppServices.Users.Create(cleanUsername, u.Password, u.Role);
+                    TryUpdateFullNameByUsername(cleanUsername, u.FullName);
                     LoadUsers();
                     UiToolkit.Info("Account created.");
                 }
@@ -356,16 +438,11 @@ namespace UI
 
         private static void TryUpdateFullName(int id, string fullName)
         {
-            if (string.IsNullOrWhiteSpace(fullName)) return;
-            object svc = AppServices.Users;
-            if (svc == null) return;
-
-            MethodInfo method = svc.GetType().GetMethod("UpdateName") ?? svc.GetType().GetMethod("UpdateFullName");
-            if (method != null && method.GetParameters().Length == 2)
-            {
-                method.Invoke(svc, new object[] { id, fullName });
-            }
+            if (id <= 0) return;
+            AppServices.Users.UpdateFullName(id, string.IsNullOrWhiteSpace(fullName) ? null : fullName.Trim());
         }
+
+       
 
         private void TryUpdateFullNameByUsername(string username, string fullName)
         {

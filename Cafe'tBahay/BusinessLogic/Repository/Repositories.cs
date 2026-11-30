@@ -1,8 +1,8 @@
 using Model;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using System.Collections.Generic;
 
 namespace BusinessLogic.Repository
 {
@@ -135,6 +135,7 @@ namespace BusinessLogic.Repository
                     transaction,
                     @"SELECT
                         UserID AS Id,
+                        ISNULL([FullName], '') AS FullName,
                         Username,
                         Role,
                         ISNULL([Status], 'Active') AS Status,
@@ -196,19 +197,38 @@ namespace BusinessLogic.Repository
         internal int Create(
              string username,
              string password,
-             string role)
+             string role,
+             string fullName = null)
         {
             return Run(true, (connection, transaction) =>
                 Convert.ToInt32(Database.Scalar(
                     connection,
                     transaction,
                     @"INSERT INTO dbo.tblUser
-                        (Username, [Password], Role)
+                        (Username, [Password], Role, [FullName])
                       OUTPUT INSERTED.UserID
-                      VALUES (@username, @password, @role)",
+                      VALUES (@username, @password, @role, @fullName)",
                     "@username", username,
                     "@password", password,
-                    "@role", role)));
+                    "@role", role,
+                    "@fullName", string.IsNullOrWhiteSpace(fullName) ? (object)DBNull.Value : fullName.Trim())));
+        }
+
+        internal void UpdateFullName(int id, string fullName)
+        {
+            Run(true, (connection, transaction) =>
+            {
+                Database.RequireRow(Database.Execute(
+                    connection,
+                    transaction,
+                    @"UPDATE dbo.tblUser
+                      SET [FullName] = @fullName
+                      WHERE UserID = @id",
+                    "@fullName", string.IsNullOrWhiteSpace(fullName) ? (object)DBNull.Value : fullName.Trim(),
+                    "@id", id));
+
+                return 0;
+            });
         }
 
         internal void ChangeRole(int id, string role)
@@ -809,15 +829,18 @@ namespace BusinessLogic.Repository
                         p.[CategoryID] AS CategoryId,
                         c.[CategoryName] AS Category,
                         p.[SupplierID] AS SupplierId,
+                        s.[SupplierName] AS SupplierName,
+                        ISNULL(p.[Size], '') AS Size,
+                        ISNULL(p.[Unit], '') AS Unit,
                         p.Price,
                         p.[StockQuantity] AS StockQuantity,
                         p.[ProductStatus] AS Status,
                         p.RowVersion,
 
                         CASE
-                            WHEN p.[StockQuantity] = 0
+                            WHEN p.[StockQuantity] <= 0
                                 THEN 'Out of Stock'
-                            WHEN p.[StockQuantity] <= 5
+                            WHEN p.[StockQuantity] <= ISNULL(p.[ReorderLevel], 0)
                                 THEN 'Low Stock'
                             ELSE 'In Stock'
                         END AS StockStatus
@@ -826,6 +849,9 @@ namespace BusinessLogic.Repository
 
                       INNER JOIN dbo.tblCategory c
                         ON c.[CategoryID] = p.[CategoryID]
+
+                      LEFT JOIN dbo.tblSupplierTable s
+                        ON s.[SupplierID] = p.[SupplierID]
 
                       WHERE
                         p.[ProductName]
@@ -865,8 +891,6 @@ namespace BusinessLogic.Repository
                 : "Active";
         }
     }
-
-    // Keep your existing Search(...) and CountActive() methods right below here
 
     internal sealed class SalesRepository : RepositoryBase
     {
@@ -946,7 +970,7 @@ namespace BusinessLogic.Repository
                             product["Name"]);
                     }
 
-                    if (Convert.ToInt32(
+                    if (Convert.ToDecimal(
                         product["StockQuantity"])
                         < item.Quantity)
                     {
@@ -1059,21 +1083,30 @@ namespace BusinessLogic.Repository
                     transaction,
                     @"SELECT * FROM
                       (
-                        SELECT p.[ProductID] AS ProductId,
-                               p.[ProductName] AS ProductName,
-                               p.[CategoryID] AS CategoryId,
-                               c.[CategoryName] AS Category,
-                               p.[StockQuantity] AS CurrentStock,
-                               p.[ProductStatus] AS ProductStatus,
-                               CASE WHEN p.[StockQuantity] = 0 THEN 'Out of Stock'
-                                    WHEN p.[StockQuantity] <= 5 THEN 'Low Stock'
-                                    ELSE 'In Stock' END AS StockStatus
+                        SELECT
+                            p.[ProductID] AS Id,
+                            p.[ProductName] AS Name,
+                            p.[CategoryID] AS CategoryId,
+                            c.[CategoryName] AS CategoryName,
+                            ISNULL(p.[Size], '') AS Size,
+                            ISNULL(p.[Unit], '') AS Unit,
+                            p.[StockQuantity] AS StockQuantity,
+                            ISNULL(p.[ReorderLevel], 0) AS ReorderLevel,
+                            ISNULL(p.[ProductStatus], 'Active') AS Status,
+                            CASE
+                                WHEN p.[StockQuantity] <= 0
+                                    THEN 'Out of Stock'
+                                WHEN p.[StockQuantity] <= ISNULL(p.[ReorderLevel], 0)
+                                    THEN 'Low Stock'
+                                ELSE 'In Stock'
+                            END AS StockStatus
                         FROM dbo.tblProducts p
-                        INNER JOIN dbo.tblCategory c ON c.[CategoryID] = p.[CategoryID]
+                        INNER JOIN dbo.tblCategory c
+                            ON c.[CategoryID] = p.[CategoryID]
                       ) AS inventory
                       WHERE (@category IS NULL OR CategoryId = @category)
                         AND (@status IS NULL OR StockStatus = @status)
-                      ORDER BY ProductName",
+                      ORDER BY Name",
                     "@category", categoryId.HasValue
                         ? (object)categoryId.Value
                         : null,
@@ -1090,13 +1123,15 @@ namespace BusinessLogic.Repository
                     connection,
                     transaction,
                     @"SELECT
-                        s.SaleId AS TransactionId,
-                        s.TransactionNumber,
-                        s.SoldAtUtc,
-                        u.Username AS Cashier,
+                        s.SaleId AS Id,
+                        s.SaleId AS SaleId,
+                        s.TransactionNumber AS ReceiptNo,
+                        CONVERT(VARCHAR(19), DATEADD(HOUR, 8, s.SoldAtUtc), 120) AS [Date],
+                        COALESCE(NULLIF(LTRIM(RTRIM(u.[FullName])), ''), u.Username) AS Cashier,
                         s.Total,
                         s.Payment,
-                        s.Payment - s.Total AS [Change]
+                        s.Payment - s.Total AS [Change],
+                        'Completed' AS [Status]
 
                       FROM dbo.Sales s
 
@@ -1106,7 +1141,38 @@ namespace BusinessLogic.Repository
                       WHERE s.SoldAtUtc >= @from
                         AND s.SoldAtUtc < @to
 
-                      ORDER BY s.SoldAtUtc, s.SaleId",
+                      ORDER BY s.SoldAtUtc DESC, s.SaleId DESC",
+                    "@from", fromUtc,
+                    "@to", toExclusiveUtc));
+        }
+
+        internal DataTable TopSellingProducts(
+            DateTime fromUtc,
+            DateTime toExclusiveUtc)
+        {
+            return Run(true, (connection, transaction) =>
+                Database.Table(
+                    connection,
+                    transaction,
+                    @"SELECT TOP 10
+                        p.[ProductName] AS Product,
+                        SUM(si.Quantity) AS Sold,
+                        SUM(si.Subtotal) AS Revenue
+
+                      FROM dbo.SaleItems si
+
+                      INNER JOIN dbo.Sales s
+                        ON s.SaleId = si.SaleId
+
+                      INNER JOIN dbo.tblProducts p
+                        ON p.[ProductID] = si.ProductId
+
+                      WHERE s.SoldAtUtc >= @from
+                        AND s.SoldAtUtc < @to
+
+                      GROUP BY p.[ProductID], p.[ProductName]
+
+                      ORDER BY Sold DESC, Revenue DESC",
                     "@from", fromUtc,
                     "@to", toExclusiveUtc));
         }

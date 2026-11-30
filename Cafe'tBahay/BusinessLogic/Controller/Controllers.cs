@@ -142,18 +142,29 @@ namespace BusinessLogic.Controller
         public int Create(
              string username,
              string password,
-             string role)
+             string role,
+             string fullName = null)
         {
             username = Validation.Required(
                 username, "Username", 100);
 
             Validation.Password(password);
             Validation.Role(role);
+            Validation.Optional(fullName, "Full name", 150);
 
             return repository.Create(
                 username,
                 password,
-                role);
+                role,
+                fullName);
+        }
+
+        public void UpdateFullName(int userId, string fullName)
+        {
+            Validation.Id(userId);
+            Validation.Optional(fullName, "Full name", 150);
+
+            repository.UpdateFullName(userId, fullName);
         }
 
         public void ChangeRole(int userId, string role)
@@ -465,8 +476,15 @@ namespace BusinessLogic.Controller
                 throw new ArgumentNullException(
                     nameof(product));
 
-            product.Name = Validation.Required(
-                product.Name, "Product name", 150);
+            string rawName = !string.IsNullOrWhiteSpace(product.ProductName)
+                ? product.ProductName
+                : product.Name;
+
+            string validatedName = Validation.Required(
+                rawName, "Product name", 150);
+
+            product.Name = validatedName;
+            product.ProductName = validatedName;
 
             Validation.Id(product.CategoryId);
             Validation.Id(product.SupplierId);
@@ -615,6 +633,24 @@ namespace BusinessLogic.Controller
             }
 
             return repository.Sales(
+                fromUtc, toExclusiveUtc);
+        }
+
+        public DataTable TopSellingProducts(
+            DateTime fromUtc,
+            DateTime toExclusiveUtc)
+        {
+            if (fromUtc.Kind != DateTimeKind.Utc ||
+                toExclusiveUtc.Kind != DateTimeKind.Utc ||
+                fromUtc >= toExclusiveUtc ||
+                fromUtc.Year < 1753 ||
+                toExclusiveUtc.Year < 1753)
+            {
+                throw new ArgumentException(
+                    "Supply a valid UTC date range. End is exclusive.");
+            }
+
+            return repository.TopSellingProducts(
                 fromUtc, toExclusiveUtc);
         }
     }

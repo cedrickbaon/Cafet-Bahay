@@ -52,7 +52,6 @@ namespace UI
             lblSubTotalTitle = new Label();
             lblSummaryHeader = new Label();
             btnPreviewLastReceipt = new Button();
-            btnReloadList = new Button();
             lblShiftSales = new Label();
 
             pnlMainCard.SuspendLayout();
@@ -92,7 +91,6 @@ namespace UI
             pnlLeftCard.Controls.Add(txtCustomer);
             pnlLeftCard.Controls.Add(lblCustomer);
             pnlLeftCard.Controls.Add(btnPreviewLastReceipt);
-            pnlLeftCard.Controls.Add(btnReloadList);
             pnlLeftCard.Controls.Add(lblShiftSales);
             pnlLeftCard.Controls.Add(lblSubtitle);
             pnlLeftCard.Controls.Add(lblTitle);
@@ -131,22 +129,6 @@ namespace UI
             lblShiftSales.Location = new Point(980, 24);
             lblShiftSales.Name = "lblShiftSales";
             lblShiftSales.Text = "Today's Shift Sales: ₱0.00 (0 sales)";
-
-            // 
-            // btnReloadList
-            // 
-            btnReloadList.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnReloadList.BackColor = Color.White;
-            btnReloadList.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-            btnReloadList.FlatStyle = FlatStyle.Flat;
-            btnReloadList.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            btnReloadList.ForeColor = Color.FromArgb(27, 36, 48);
-            btnReloadList.Location = new Point(988, 52);
-            btnReloadList.Name = "btnReloadList";
-            btnReloadList.Size = new Size(105, 30);
-            btnReloadList.TabIndex = 10;
-            btnReloadList.Text = "Reload Stock";
-            btnReloadList.UseVisualStyleBackColor = false;
 
             // 
             // btnPreviewLastReceipt
@@ -512,7 +494,6 @@ namespace UI
         private Label lblTitle;
         private Label lblSubtitle;
         private Label lblShiftSales;
-        private Button btnReloadList;
         private Button btnPreviewLastReceipt;
         private Label lblCustomer;
         private TextBox txtCustomer;

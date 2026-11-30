@@ -27,10 +27,21 @@ namespace UI
         public ucNewSales()
         {
             InitializeComponent();
+            HideReloadStockButton();
             ConfigureGrid();
             WireEvents();
             UpdateTotals();
             UiToolkit.Safe(RefreshProducts);
+        }
+
+        private void HideReloadStockButton()
+        {
+            Control[] matches = Controls.Find("btnReloadList", true);
+            foreach (Control ctrl in matches)
+            {
+                ctrl.Visible = false;
+                ctrl.Enabled = false;
+            }
         }
 
         private class ProductLookupItem
@@ -180,7 +191,6 @@ namespace UI
 
         private void WireEvents()
         {
-            btnReloadList.Click += (s, e) => UiToolkit.Safe(RefreshProducts);
             btnPreviewLastReceipt.Click += (s, e) => PreviewReceipt();
 
             txtProductCode.TextChanged += (s, e) => FilterSuggestions();

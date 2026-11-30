@@ -11,7 +11,6 @@ using System.Globalization;
 using BusinessLogic;
 using Model;
 
-
 namespace UI
 {
     public partial class ucDashboard : UserControl
@@ -27,36 +26,20 @@ namespace UI
         public ucDashboard()
         {
             InitializeComponent();
-            ConfigureGridStyle();
             WireEvents();
         }
 
         private void WireEvents()
         {
-            this.Load += (s, e) => RefreshDashboard();
-            cmbCategoryFilter.SelectedIndexChanged += (s, e) => LoadTopSellingGrid();
+            this.Load += (s, e) => UiToolkit.Safe(RefreshDashboard);
+            this.VisibleChanged += (s, e) =>
+            {
+                if (this.Visible && this.IsHandleCreated)
+                    UiToolkit.Safe(RefreshDashboard);
+            };
+            cmbCategoryFilter.SelectedIndexChanged += (s, e) => UiToolkit.Safe(LoadTopSellingGrid);
             btnToggleCritical.Click += BtnToggleCritical_Click;
             lnkReviewLow.LinkClicked += (s, e) => ReviewLowStockClicked?.Invoke(this, EventArgs.Empty);
-        }
-
-        private void ConfigureGridStyle()
-        {
-            dgvTopProducts.ReadOnly = true;
-            dgvTopProducts.AllowUserToAddRows = false;
-            dgvTopProducts.AllowUserToDeleteRows = false;
-            dgvTopProducts.RowHeadersVisible = false;
-            dgvTopProducts.EnableHeadersVisualStyles = false;
-
-            dgvTopProducts.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(244, 246, 249);
-            dgvTopProducts.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(100, 116, 139);
-            dgvTopProducts.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold);
-            dgvTopProducts.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
-
-            dgvTopProducts.DefaultCellStyle.BackColor = Color.White;
-            dgvTopProducts.DefaultCellStyle.ForeColor = Color.FromArgb(17, 24, 39);
-            dgvTopProducts.DefaultCellStyle.Font = new Font("Segoe UI", 9.5F);
-            dgvTopProducts.DefaultCellStyle.SelectionBackColor = Color.FromArgb(0, 120, 215);
-            dgvTopProducts.DefaultCellStyle.SelectionForeColor = Color.White;
         }
 
         public void RefreshDashboard()
@@ -128,42 +111,39 @@ namespace UI
             dgvTopProducts.DataSource = null;
             dgvTopProducts.DataSource = filtered;
 
+            dgvTopProducts.EnableHeadersVisualStyles = true;
+            dgvTopProducts.CellBorderStyle = DataGridViewCellBorderStyle.Single;
+            dgvTopProducts.GridColor = SystemColors.ControlDark;
+            dgvTopProducts.BackgroundColor = SystemColors.AppWorkspace;
+            dgvTopProducts.DefaultCellStyle.BackColor = SystemColors.Window;
+            dgvTopProducts.DefaultCellStyle.ForeColor = SystemColors.ControlText;
+            dgvTopProducts.DefaultCellStyle.SelectionBackColor = SystemColors.Highlight;
+            dgvTopProducts.DefaultCellStyle.SelectionForeColor = SystemColors.HighlightText;
+            dgvTopProducts.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle(dgvTopProducts.ColumnHeadersDefaultCellStyle)
+            {
+                BackColor = SystemColors.Control,
+                ForeColor = SystemColors.WindowText,
+                SelectionBackColor = SystemColors.Control,
+                SelectionForeColor = SystemColors.WindowText
+            };
+
             if (dgvTopProducts.Columns.Contains("ProductId"))
-            {
                 dgvTopProducts.Columns["ProductId"].Visible = false;
-            }
+
             if (dgvTopProducts.Columns.Contains("ProductName"))
-            {
                 dgvTopProducts.Columns["ProductName"].HeaderText = "Product Name";
-                dgvTopProducts.Columns["ProductName"].FillWeight = 32;
-            }
+
             if (dgvTopProducts.Columns.Contains("CategoryName"))
-            {
                 dgvTopProducts.Columns["CategoryName"].HeaderText = "Category";
-                dgvTopProducts.Columns["CategoryName"].FillWeight = 20;
-            }
+
             if (dgvTopProducts.Columns.Contains("SizeVariant"))
-            {
                 dgvTopProducts.Columns["SizeVariant"].HeaderText = "Size / Variant";
-                dgvTopProducts.Columns["SizeVariant"].FillWeight = 18;
-            }
+
             if (dgvTopProducts.Columns.Contains("UnitsSold"))
-            {
                 dgvTopProducts.Columns["UnitsSold"].HeaderText = "Units Sold";
-                dgvTopProducts.Columns["UnitsSold"].FillWeight = 14;
-                dgvTopProducts.Columns["UnitsSold"].DefaultCellStyle.Format = "0.##";
-                dgvTopProducts.Columns["UnitsSold"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                dgvTopProducts.Columns["UnitsSold"].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
-            }
+
             if (dgvTopProducts.Columns.Contains("TotalRevenue"))
-            {
                 dgvTopProducts.Columns["TotalRevenue"].HeaderText = "Total Revenue";
-                dgvTopProducts.Columns["TotalRevenue"].FillWeight = 16;
-                dgvTopProducts.Columns["TotalRevenue"].DefaultCellStyle.Format = "C2";
-                dgvTopProducts.Columns["TotalRevenue"].DefaultCellStyle.FormatProvider = _phCulture;
-                dgvTopProducts.Columns["TotalRevenue"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                dgvTopProducts.Columns["TotalRevenue"].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
-            }
         }
 
         private void LoadLowStockAlerts(List<LowStockAlertModel> lowStockItems)
