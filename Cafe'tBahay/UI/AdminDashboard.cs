@@ -48,7 +48,7 @@ namespace UI
 
         private void btnInventoryandSales_Click_1(object sender, EventArgs e)
         {
-            ShowPage(new ucInventoryandSales());
+            ShowPage(new ucInventory());
         }
 
         private void btnCategory_Click(object sender, EventArgs e)

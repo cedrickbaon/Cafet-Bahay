@@ -4,7 +4,7 @@ using System.Windows.Forms;
 
 namespace UI
 {
-    partial class ucInventoryandSales
+    partial class ucInventory
     {
         private System.ComponentModel.IContainer components = null;
 

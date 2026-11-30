@@ -10,7 +10,7 @@ using BusinessLogic;
 
 namespace UI
 {
-    public partial class ucInventoryandSales : UserControl
+    public partial class ucInventory : UserControl
     {
         private DataTable _sourceTable;
         private DataTable _printedTable;
@@ -19,7 +19,7 @@ namespace UI
         private string _printedSummaryText = "";
         private readonly DataTable _movementLogTable = CreateMovementLogTable();
 
-        public ucInventoryandSales()
+        public ucInventory()
         {
             InitializeComponent();
             dtpFromDate.Value = DateTime.Today.AddDays(-30);
