@@ -371,7 +371,8 @@ BEGIN
         ProductID INT NOT NULL,
         Quantity DECIMAL(12,2) NOT NULL DEFAULT (1),
         UnitPrice DECIMAL(10,2) NOT NULL DEFAULT (0),
-        UnitCost DECIMAL(10,2) NOT NULL DEFAULT (0)
+        UnitCost DECIMAL(10,2) NOT NULL DEFAULT (0),
+        Subtotal DECIMAL(12,2) NOT NULL DEFAULT (0)
     );
 END;");
 
@@ -551,7 +552,7 @@ BEGIN
     WHERE [ProductStatus] IS NULL OR LTRIM(RTRIM([ProductStatus])) = '';
 END;");
 
-                // 5. SaleItems: UnitCost
+                // 5. SaleItems: UnitCost & Subtotal
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.SaleItems', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.SaleItems', 'UnitCost') IS NULL
@@ -559,6 +560,16 @@ BEGIN
     ALTER TABLE dbo.SaleItems
         ADD [UnitCost] DECIMAL(10,2) NOT NULL
             CONSTRAINT DF_SaleItems_UnitCost DEFAULT (0)
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.SaleItems', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.SaleItems', 'Subtotal') IS NULL
+BEGIN
+    ALTER TABLE dbo.SaleItems
+        ADD [Subtotal] DECIMAL(12,2) NOT NULL
+            CONSTRAINT DF_SaleItems_Subtotal DEFAULT (0)
             WITH VALUES;
 END;");
 
