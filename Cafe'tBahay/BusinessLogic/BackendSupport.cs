@@ -259,6 +259,8 @@ BEGIN
     (
         CategoryID INT IDENTITY(1,1) PRIMARY KEY,
         CategoryName VARCHAR(150) NOT NULL,
+        [Description] VARCHAR(255) NULL,
+        [Notes/Remarks(Optional)] VARCHAR(255) NULL,
         Status VARCHAR(20) NOT NULL DEFAULT ('Active')
     );
 END;");
@@ -426,7 +428,21 @@ BEGIN
     ');
 END;");
 
-                // 2. tblCategory: Status
+                // 2. tblCategory: Description, Notes/Remarks(Optional) & Status
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblCategory', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblCategory', 'Description') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblCategory ADD [Description] VARCHAR(255) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblCategory', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblCategory', 'Notes/Remarks(Optional)') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblCategory ADD [Notes/Remarks(Optional)] VARCHAR(255) NULL;
+END;");
+
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblCategory', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.tblCategory', 'Status') IS NULL
