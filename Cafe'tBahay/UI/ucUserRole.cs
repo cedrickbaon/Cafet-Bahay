@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
-using System.Reflection;
 using System.Windows.Forms;
 
 namespace UI
@@ -22,8 +21,8 @@ namespace UI
             ConfigureGrid();
             WireEvents();
 
-            cmbRoleFilter.SelectedIndex = 0;
-            cmbStatusFilter.SelectedIndex = 0;
+            if (cmbRoleFilter.Items.Count > 0) cmbRoleFilter.SelectedIndex = 0;
+            if (cmbStatusFilter.Items.Count > 0) cmbStatusFilter.SelectedIndex = 0;
 
             UiToolkit.Safe(LoadUsers);
         }
@@ -34,8 +33,41 @@ namespace UI
             dtgUsers.ReadOnly = true;
             dtgUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dtgUsers.MultiSelect = false;
-            colDeactivateAction.UseColumnTextForButtonValue = false;
-            colFullName.DataPropertyName = "FullName";
+
+            DataGridViewColumn deactivateCol = GetGridColumn("colDeactivateAction");
+            if (deactivateCol is DataGridViewButtonColumn btnCol)
+                btnCol.UseColumnTextForButtonValue = false;
+
+            BindColumnIfExists("FullName", "colFullName", "colName", "Full Name", "Name");
+            BindColumnIfExists("Username", "colUsername", "Username");
+            BindColumnIfExists("Role", "colRole", "Role");
+            BindColumnIfExists("Status", "colStatus", "Status");
+        }
+
+        private void BindColumnIfExists(string dataPropertyName, params string[] candidates)
+        {
+            if (_usersTable != null && !_usersTable.Columns.Contains(dataPropertyName))
+                return;
+
+            foreach (DataGridViewColumn col in dtgUsers.Columns)
+            {
+                foreach (string candidate in candidates)
+                {
+                    if (string.Equals(col.Name, candidate, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(col.HeaderText, candidate, StringComparison.OrdinalIgnoreCase))
+                    {
+                        col.DataPropertyName = dataPropertyName;
+                        return;
+                    }
+                }
+            }
+        }
+
+        private DataGridViewColumn GetGridColumn(string colName)
+        {
+            return (!string.IsNullOrWhiteSpace(colName) && dtgUsers.Columns.Contains(colName))
+                ? dtgUsers.Columns[colName]
+                : null;
         }
 
         private void WireEvents()
@@ -44,8 +76,8 @@ namespace UI
             btnClearFilter.Click += (s, e) =>
             {
                 txtSearch.Clear();
-                cmbRoleFilter.SelectedIndex = 0;
-                cmbStatusFilter.SelectedIndex = 0;
+                if (cmbRoleFilter.Items.Count > 0) cmbRoleFilter.SelectedIndex = 0;
+                if (cmbStatusFilter.Items.Count > 0) cmbStatusFilter.SelectedIndex = 0;
                 ApplyFilter();
                 dtgUsers.ClearSelection();
             };
@@ -74,6 +106,12 @@ namespace UI
             NormalizeStatusColumn(dt);
             EnsureFullNameColumn(dt);
             _usersTable = dt;
+
+            BindColumnIfExists("FullName", "colFullName", "colName", "Full Name", "Name");
+            BindColumnIfExists("Username", "colUsername", "Username");
+            BindColumnIfExists("Role", "colRole", "Role");
+            BindColumnIfExists("Status", "colStatus", "Status");
+
             ApplyFilter();
         }
 
@@ -211,19 +249,22 @@ namespace UI
             }
 
             string roleFilter = Convert.ToString(cmbRoleFilter.SelectedItem);
-            if (!string.IsNullOrEmpty(roleFilter) && !string.Equals(roleFilter, "All Roles", StringComparison.OrdinalIgnoreCase) && _usersTable.Columns.Contains("Role"))
+            if (!string.IsNullOrEmpty(roleFilter) &&
+                !string.Equals(roleFilter, "All Roles", StringComparison.OrdinalIgnoreCase) &&
+                _usersTable.Columns.Contains("Role"))
             {
                 filters.Add($"[Role] = '{roleFilter.Replace("'", "''")}'");
             }
 
             string statusFilter = Convert.ToString(cmbStatusFilter.SelectedItem);
-            if (!string.IsNullOrEmpty(statusFilter) && !string.Equals(statusFilter, "All Status", StringComparison.OrdinalIgnoreCase) && _usersTable.Columns.Contains("Status"))
+            if (!string.IsNullOrEmpty(statusFilter) &&
+                !string.Equals(statusFilter, "All Status", StringComparison.OrdinalIgnoreCase) &&
+                _usersTable.Columns.Contains("Status"))
             {
                 filters.Add($"[Status] = '{statusFilter.Replace("'", "''")}'");
             }
 
-            colFullName.DataPropertyName = "FullName";
-            view.RowFilter = filters.Count > 0 ? string.Join(" AND ", filters) : "";
+            view.RowFilter = filters.Count > 0 ? string.Join(" AND ", filters) : string.Empty;
             dtgUsers.DataSource = view;
             RefreshActionButtonTexts();
             dtgUsers.ClearSelection();
@@ -231,8 +272,9 @@ namespace UI
 
         private void RefreshActionButtonTexts()
         {
-            if (dtgUsers.Columns[colDeactivateAction.Name] == null) return;
-            int colIdx = dtgUsers.Columns[colDeactivateAction.Name].Index;
+            DataGridViewColumn deactivateCol = GetGridColumn("colDeactivateAction");
+            if (deactivateCol == null) return;
+            int colIdx = deactivateCol.Index;
 
             foreach (DataGridViewRow gridRow in dtgUsers.Rows)
             {
@@ -353,7 +395,8 @@ namespace UI
         private void DtgUsers_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
-            if (dtgUsers.Columns[e.ColumnIndex].Name != colDeactivateAction.Name) return;
+            DataGridViewColumn deactivateCol = GetGridColumn("colDeactivateAction");
+            if (deactivateCol == null || dtgUsers.Columns[e.ColumnIndex].Name != deactivateCol.Name) return;
 
             if (dtgUsers.Rows[e.RowIndex].DataBoundItem is DataRowView rowView)
             {
@@ -373,11 +416,11 @@ namespace UI
             string username = GetStr(row, "Username");
             string colName = dtgUsers.Columns[e.ColumnIndex].Name;
 
-            if (colName == colEditAction.Name)
+            if (string.Equals(colName, "colEditAction", StringComparison.OrdinalIgnoreCase))
             {
                 OpenEditUserForm(e.RowIndex);
             }
-            else if (colName == colResetPwAction.Name)
+            else if (string.Equals(colName, "colResetPwAction", StringComparison.OrdinalIgnoreCase))
             {
                 if (id <= 0) return;
                 string newPw = PromptNewPassword(username);
@@ -390,7 +433,7 @@ namespace UI
                     UiToolkit.Info("Password reset and account unlocked.");
                 });
             }
-            else if (colName == colDeactivateAction.Name)
+            else if (string.Equals(colName, "colDeactivateAction", StringComparison.OrdinalIgnoreCase))
             {
                 if (id <= 0) return;
                 bool isInactive = IsRowInactive(row);
@@ -441,8 +484,6 @@ namespace UI
             if (id <= 0) return;
             AppServices.Users.UpdateFullName(id, string.IsNullOrWhiteSpace(fullName) ? null : fullName.Trim());
         }
-
-       
 
         private void TryUpdateFullNameByUsername(string username, string fullName)
         {

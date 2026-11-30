@@ -23,6 +23,10 @@ namespace UI
         {
             pnlMainCard = new Panel();
             dtgUsers = new DataGridView();
+            colUserId = new DataGridViewTextBoxColumn();
+            colFullName = new DataGridViewTextBoxColumn();
+            colUsername = new DataGridViewTextBoxColumn();
+            colRole = new DataGridViewTextBoxColumn();
             colStatus = new DataGridViewTextBoxColumn();
             colEditAction = new DataGridViewButtonColumn();
             colResetPwAction = new DataGridViewButtonColumn();
@@ -62,7 +66,17 @@ namespace UI
             dtgUsers.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             dtgUsers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dtgUsers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dtgUsers.Columns.AddRange(new DataGridViewColumn[] { colStatus, colEditAction, colResetPwAction, colDeactivateAction });
+            dtgUsers.Columns.AddRange(new DataGridViewColumn[]
+            {
+                colUserId,
+                colFullName,
+                colUsername,
+                colRole,
+                colStatus,
+                colEditAction,
+                colResetPwAction,
+                colDeactivateAction
+            });
             dtgUsers.Location = new Point(20, 97);
             dtgUsers.MultiSelect = false;
             dtgUsers.Name = "dtgUsers";
@@ -72,6 +86,42 @@ namespace UI
             dtgUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dtgUsers.Size = new Size(1310, 741);
             dtgUsers.TabIndex = 5;
+            // 
+            // colUserId
+            // 
+            colUserId.DataPropertyName = "Id";
+            colUserId.HeaderText = "ID";
+            colUserId.MinimumWidth = 6;
+            colUserId.Name = "colUserId";
+            colUserId.ReadOnly = true;
+            colUserId.Visible = false;
+            // 
+            // colFullName
+            // 
+            colFullName.DataPropertyName = "FullName";
+            colFullName.FillWeight = 160F;
+            colFullName.HeaderText = "Full Name";
+            colFullName.MinimumWidth = 6;
+            colFullName.Name = "colFullName";
+            colFullName.ReadOnly = true;
+            // 
+            // colUsername
+            // 
+            colUsername.DataPropertyName = "Username";
+            colUsername.FillWeight = 135F;
+            colUsername.HeaderText = "Username";
+            colUsername.MinimumWidth = 6;
+            colUsername.Name = "colUsername";
+            colUsername.ReadOnly = true;
+            // 
+            // colRole
+            // 
+            colRole.DataPropertyName = "Role";
+            colRole.FillWeight = 105F;
+            colRole.HeaderText = "Role";
+            colRole.MinimumWidth = 6;
+            colRole.Name = "colRole";
+            colRole.ReadOnly = true;
             // 
             // colStatus
             // 
