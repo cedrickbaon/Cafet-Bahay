@@ -235,44 +235,48 @@ namespace BusinessLogic.Repository
         {
             using (SqlConnection connection = Open())
             {
-                // 1. tblUser: FullName, Status column & check constraint
+                // 1. tblUser: FullName & Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblUser', 'FullName') IS NULL
 BEGIN
-    IF COL_LENGTH('dbo.tblUser', 'FullName') IS NULL
-    BEGIN
-        ALTER TABLE dbo.tblUser
-            ADD [FullName] VARCHAR(150) NULL;
-    END;
-
-    IF COL_LENGTH('dbo.tblUser', 'Status') IS NULL
-    BEGIN
-        ALTER TABLE dbo.tblUser
-            ADD [Status] VARCHAR(20) NOT NULL
-                CONSTRAINT DF_tblUser_Status DEFAULT ('Active')
-                WITH VALUES;
-    END;
-
-    IF OBJECT_ID('dbo.CK_tblUser_Status', 'C') IS NULL
-    BEGIN
-        ALTER TABLE dbo.tblUser
-            ADD CONSTRAINT CK_tblUser_Status
-                CHECK ([Status] IN ('Active', 'Inactive'));
-    END;
+    ALTER TABLE dbo.tblUser ADD [FullName] VARCHAR(150) NULL;
 END;");
 
-                // 2. tblCategory: Status column & check constraint
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblUser', 'Status') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblUser
+        ADD [Status] VARCHAR(20) NOT NULL
+            CONSTRAINT DF_tblUser_Status DEFAULT ('Active')
+            WITH VALUES;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblUser', 'Status') IS NOT NULL
+   AND OBJECT_ID('dbo.CK_tblUser_Status', 'C') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblUser
+        ADD CONSTRAINT CK_tblUser_Status CHECK ([Status] IN ('Active', 'Inactive'));
+END;");
+
+                // 2. tblCategory: Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblCategory', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblCategory', 'Status') IS NULL
 BEGIN
-    IF COL_LENGTH('dbo.tblCategory', 'Status') IS NULL
-    BEGIN
-        ALTER TABLE dbo.tblCategory
-            ADD [Status] VARCHAR(20) NOT NULL
-                CONSTRAINT DF_tblCategory_Status DEFAULT ('Active')
-                WITH VALUES;
-    END;
+    ALTER TABLE dbo.tblCategory
+        ADD [Status] VARCHAR(20) NOT NULL
+            CONSTRAINT DF_tblCategory_Status DEFAULT ('Active')
+            WITH VALUES;
+END;");
 
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblCategory', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblCategory', 'Status') IS NOT NULL
+BEGIN
     UPDATE dbo.tblCategory
     SET [Status] = 'Active'
     WHERE [Status] IS NULL OR LTRIM(RTRIM([Status])) = '';
@@ -280,65 +284,50 @@ BEGIN
     IF OBJECT_ID('dbo.CK_tblCategory_Status', 'C') IS NULL
     BEGIN
         ALTER TABLE dbo.tblCategory
-            ADD CONSTRAINT CK_tblCategory_Status
-                CHECK ([Status] IN ('Active', 'Inactive'));
+            ADD CONSTRAINT CK_tblCategory_Status CHECK ([Status] IN ('Active', 'Inactive'));
     END;
 END;");
 
-                // 3. tblSupplierTable: widen columns, default & check constraint on Status
+                // 3. tblSupplierTable: rename if needed, ContactPerson & Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NULL AND OBJECT_ID('dbo.tblSupplier', 'U') IS NOT NULL
 BEGIN
     EXEC sp_rename 'dbo.tblSupplier', 'tblSupplierTable';
-END;
+END;");
 
+                Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblSupplierTable', 'ContactPerson') IS NULL
 BEGIN
-    IF COL_LENGTH('dbo.tblSupplierTable', 'SupplierName') IS NOT NULL
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [SupplierName] VARCHAR(150) NOT NULL;
+    ALTER TABLE dbo.tblSupplierTable ADD [ContactPerson] VARCHAR(150) NULL;
+END;");
 
-    IF COL_LENGTH('dbo.tblSupplierTable', 'ProductSupplied') IS NOT NULL
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ProductSupplied] VARCHAR(200) NULL;
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblSupplierTable', 'Status') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblSupplierTable
+        ADD [Status] VARCHAR(20) NOT NULL
+            CONSTRAINT DF_tblSupplierTable_Status DEFAULT ('Active')
+            WITH VALUES;
+END;");
 
-    IF COL_LENGTH('dbo.tblSupplierTable', 'ContactPerson') IS NULL
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ContactPerson] VARCHAR(150) NULL;
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblSupplierTable', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblSupplierTable', 'Status') IS NOT NULL
+BEGIN
+    UPDATE dbo.tblSupplierTable
+    SET [Status] = 'Active'
+    WHERE [Status] IS NULL OR LTRIM(RTRIM([Status])) = '';
 
-    IF COL_LENGTH('dbo.tblSupplierTable', 'ContactNumber') IS NOT NULL
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [ContactNumber] VARCHAR(30) NULL;
-
-    IF COL_LENGTH('dbo.tblSupplierTable', 'EmailAddress') IS NOT NULL
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [EmailAddress] VARCHAR(254) NULL;
-
-    IF COL_LENGTH('dbo.tblSupplierTable', 'Address') IS NOT NULL
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [Address] VARCHAR(500) NOT NULL;
-
-    IF COL_LENGTH('dbo.tblSupplierTable', 'Notes/Remarks(Optional)') IS NOT NULL
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [Notes/Remarks(Optional)] VARCHAR(1000) NULL;
-
-    IF COL_LENGTH('dbo.tblSupplierTable', 'Status') IS NOT NULL
+    IF OBJECT_ID('dbo.CK_tblSupplierTable_Status', 'C') IS NULL
     BEGIN
-        IF OBJECT_ID('dbo.DF_tblSupplierTable_Status', 'D') IS NULL
-        BEGIN
-            ALTER TABLE dbo.tblSupplierTable
-                ADD CONSTRAINT DF_tblSupplierTable_Status DEFAULT ('Active') FOR [Status];
-        END;
-
-        UPDATE dbo.tblSupplierTable
-        SET [Status] = 'Active'
-        WHERE [Status] IS NULL OR LTRIM(RTRIM([Status])) = '';
-
-        ALTER TABLE dbo.tblSupplierTable ALTER COLUMN [Status] VARCHAR(20) NOT NULL;
-
-        IF OBJECT_ID('dbo.CK_tblSupplierTable_Status', 'C') IS NULL
-        BEGIN
-            ALTER TABLE dbo.tblSupplierTable
-                ADD CONSTRAINT CK_tblSupplierTable_Status
-                    CHECK ([Status] IN ('Active', 'Inactive'));
-        END;
+        ALTER TABLE dbo.tblSupplierTable
+            ADD CONSTRAINT CK_tblSupplierTable_Status CHECK ([Status] IN ('Active', 'Inactive'));
     END;
 END;");
 
-                // 4a. tblProducts: Size, Unit, PackSize, ReorderLevel (each in its own batch)
+                // 4. tblProducts: Size, Unit, PackSize, ReorderLevel, CostPrice, Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.tblProducts', 'Size') IS NULL
@@ -370,50 +359,6 @@ BEGIN
             WITH VALUES;
 END;");
 
-                // 4b. tblProducts: constraints and defaults
-                Execute(connection, null, @"
-IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
-BEGIN
-    IF COL_LENGTH('dbo.tblProducts', 'StockQuantity') IS NOT NULL
-    BEGIN
-        UPDATE dbo.tblProducts
-        SET [StockQuantity] = 0
-        WHERE [StockQuantity] IS NULL OR [StockQuantity] < 0;
-
-        IF OBJECT_ID('dbo.DF_tblProducts_StockQuantity', 'D') IS NULL
-            ALTER TABLE dbo.tblProducts
-                ADD CONSTRAINT DF_tblProducts_StockQuantity DEFAULT (0) FOR [StockQuantity];
-
-        IF OBJECT_ID('dbo.CK_tblProducts_StockQuantity', 'C') IS NULL
-            ALTER TABLE dbo.tblProducts
-                ADD CONSTRAINT CK_tblProducts_StockQuantity CHECK ([StockQuantity] >= 0);
-    END;
-
-    IF COL_LENGTH('dbo.tblProducts', 'ProductStatus') IS NOT NULL
-    BEGIN
-        UPDATE dbo.tblProducts
-        SET [ProductStatus] = 'Active'
-        WHERE [ProductStatus] IS NULL OR LTRIM(RTRIM([ProductStatus])) = '';
-
-        IF OBJECT_ID('dbo.DF_tblProducts_ProductStatus', 'D') IS NULL
-            ALTER TABLE dbo.tblProducts
-                ADD CONSTRAINT DF_tblProducts_ProductStatus DEFAULT ('Active') FOR [ProductStatus];
-
-        IF OBJECT_ID('dbo.CK_tblProducts_ProductStatus', 'C') IS NULL
-            ALTER TABLE dbo.tblProducts
-                ADD CONSTRAINT CK_tblProducts_ProductStatus
-                    CHECK ([ProductStatus] IN ('Active', 'Inactive'));
-    END;
-
-    IF COL_LENGTH('dbo.tblProducts', 'ReorderLevel') IS NOT NULL
-        AND OBJECT_ID('dbo.CK_tblProducts_ReorderLevel', 'C') IS NULL
-    BEGIN
-        ALTER TABLE dbo.tblProducts
-            ADD CONSTRAINT CK_tblProducts_ReorderLevel CHECK ([ReorderLevel] >= 0);
-    END;
-END;");
-
-                // 5a. Add CostPrice column on dbo.tblProducts in its own batch
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.tblProducts', 'CostPrice') IS NULL
@@ -424,17 +369,26 @@ BEGIN
             WITH VALUES;
 END;");
 
-                // 5b. Add check constraint on CostPrice after column exists
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
-   AND COL_LENGTH('dbo.tblProducts', 'CostPrice') IS NOT NULL
-   AND OBJECT_ID('dbo.CK_tblProducts_CostPrice', 'C') IS NULL
+   AND COL_LENGTH('dbo.tblProducts', 'Status') IS NULL
 BEGIN
     ALTER TABLE dbo.tblProducts
-        ADD CONSTRAINT CK_tblProducts_CostPrice CHECK ([CostPrice] >= 0);
+        ADD [Status] VARCHAR(20) NOT NULL
+            CONSTRAINT DF_tblProducts_Status DEFAULT ('Active')
+            WITH VALUES;
 END;");
 
-                // 5c. Add UnitCost column on dbo.SaleItems in its own batch
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblProducts', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblProducts', 'ProductStatus') IS NOT NULL
+BEGIN
+    UPDATE dbo.tblProducts
+    SET [ProductStatus] = 'Active'
+    WHERE [ProductStatus] IS NULL OR LTRIM(RTRIM([ProductStatus])) = '';
+END;");
+
+                // 5. SaleItems: UnitCost
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.SaleItems', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.SaleItems', 'UnitCost') IS NULL
@@ -443,16 +397,6 @@ BEGIN
         ADD [UnitCost] DECIMAL(10,2) NOT NULL
             CONSTRAINT DF_SaleItems_UnitCost DEFAULT (0)
             WITH VALUES;
-END;");
-
-                // 5d. Add check constraint on UnitCost after column exists
-                Execute(connection, null, @"
-IF OBJECT_ID('dbo.SaleItems', 'U') IS NOT NULL
-   AND COL_LENGTH('dbo.SaleItems', 'UnitCost') IS NOT NULL
-   AND OBJECT_ID('dbo.CK_SaleItems_UnitCost', 'C') IS NULL
-BEGIN
-    ALTER TABLE dbo.SaleItems
-        ADD CONSTRAINT CK_SaleItems_UnitCost CHECK ([UnitCost] >= 0);
 END;");
 
                 // 6. StockMovements table for persistent stock-in and adjustment history
