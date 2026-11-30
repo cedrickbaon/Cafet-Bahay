@@ -156,7 +156,7 @@ namespace UI
             pnlSummaryRow.Controls.Add(pnlTotalSalesCard);
             pnlSummaryRow.Location = new Point(20, 72);
             pnlSummaryRow.Name = "pnlSummaryRow";
-            pnlSummaryRow.Size = new Size(1352, 134);
+            pnlSummaryRow.Size = new Size(1080, 134);
             pnlSummaryRow.TabIndex = 3;
             // 
             // pnlTotalProfitCard
@@ -167,7 +167,7 @@ namespace UI
             pnlTotalProfitCard.Controls.Add(lblTotalProfitTitle);
             pnlTotalProfitCard.Location = new Point(682, 16);
             pnlTotalProfitCard.Name = "pnlTotalProfitCard";
-            pnlTotalProfitCard.Size = new Size(657, 102);
+            pnlTotalProfitCard.Size = new Size(382, 102);
             pnlTotalProfitCard.TabIndex = 2;
             // 
             // lblTotalProfitValue
@@ -188,7 +188,7 @@ namespace UI
             lblTotalProfitTitle.ForeColor = Color.FromArgb(100, 116, 139);
             lblTotalProfitTitle.Location = new Point(16, 16);
             lblTotalProfitTitle.Name = "lblTotalProfitTitle";
-            lblTotalProfitTitle.Size = new Size(132, 15);
+            lblTotalProfitTitle.Size = new Size(112, 15);
             lblTotalProfitTitle.TabIndex = 1;
             lblTotalProfitTitle.Text = "TOTAL NET PROFIT";
             // 
@@ -322,7 +322,7 @@ namespace UI
             lblSubtitle.ForeColor = Color.FromArgb(100, 116, 139);
             lblSubtitle.Location = new Point(22, 50);
             lblSubtitle.Name = "lblSubtitle";
-            lblSubtitle.Size = new Size(520, 19);
+            lblSubtitle.Size = new Size(462, 19);
             lblSubtitle.TabIndex = 10;
             lblSubtitle.Text = "Filter transactions by date range, review top-selling items, or print receipts";
             // 
