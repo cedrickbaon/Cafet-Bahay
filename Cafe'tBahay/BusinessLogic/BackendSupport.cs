@@ -246,6 +246,7 @@ BEGIN
         Password VARCHAR(255) NOT NULL,
         Role VARCHAR(50) NOT NULL,
         IsLocked BIT NOT NULL DEFAULT (0),
+        FailedAttempts INT NOT NULL DEFAULT (0),
         FullName VARCHAR(150) NULL,
         Status VARCHAR(20) NOT NULL DEFAULT ('Active')
     );
@@ -304,12 +305,22 @@ BEGIN
     );
 END;");
 
-                // 1. tblUser: FullName & Status
+                // 1. tblUser: FullName, FailedAttempts & Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
    AND COL_LENGTH('dbo.tblUser', 'FullName') IS NULL
 BEGIN
     ALTER TABLE dbo.tblUser ADD [FullName] VARCHAR(150) NULL;
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.tblUser', 'FailedAttempts') IS NULL
+BEGIN
+    ALTER TABLE dbo.tblUser
+        ADD [FailedAttempts] INT NOT NULL
+            CONSTRAINT DF_tblUser_FailedAttempts DEFAULT (0)
+            WITH VALUES;
 END;");
 
                 Execute(connection, null, @"
@@ -338,8 +349,8 @@ BEGIN
     EXEC(N'
         IF NOT EXISTS (SELECT 1 FROM dbo.tblUser)
         BEGIN
-            INSERT INTO dbo.tblUser ([Username], [Password], [Role], [IsLocked], [FullName], [Status])
-            VALUES (''Admin'', ''admin123'', ''Admin'', 0, ''Administrator'', ''Active'');
+            INSERT INTO dbo.tblUser ([Username], [Password], [Role], [IsLocked], [FailedAttempts], [FullName], [Status])
+            VALUES (''Admin'', ''admin123'', ''Admin'', 0, 0, ''Administrator'', ''Active'');
         END;
     ');
 END;");
