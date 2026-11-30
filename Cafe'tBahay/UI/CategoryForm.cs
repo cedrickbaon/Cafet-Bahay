@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection;
 using System.Windows.Forms;
 using Model;
 
@@ -31,8 +30,7 @@ namespace UI
             txtDescription.Text = existing?.Description ?? string.Empty;
             txtNotes.Text = existing?.Notes ?? string.Empty;
 
-            string currentStatus = existing != null ? GetStringProperty(existing, "Status") : string.Empty;
-            cmbStatus.SelectedItem = string.Equals(currentStatus, "Inactive", StringComparison.OrdinalIgnoreCase)
+            cmbStatus.SelectedItem = string.Equals(existing?.Status, "Inactive", StringComparison.OrdinalIgnoreCase)
                 ? "Inactive"
                 : "Active";
 
@@ -61,41 +59,17 @@ namespace UI
                 return;
             }
 
-            var category = new Category
+            ResultCategory = new Category
             {
                 Id = id,
                 Name = name,
                 Description = txtDescription.Text.Trim(),
-                Notes = txtNotes.Text.Trim()
+                Notes = txtNotes.Text.Trim(),
+                Status = SelectedStatus
             };
 
-            TrySetProperty(category, "Status", SelectedStatus);
-
-            ResultCategory = category;
             DialogResult = DialogResult.OK;
             Close();
-        }
-
-        private static string GetStringProperty(object target, string propName)
-        {
-            if (target == null) return string.Empty;
-            PropertyInfo prop = target.GetType().GetProperty(propName);
-            if (prop != null && prop.CanRead)
-            {
-                object val = prop.GetValue(target);
-                return val != null ? val.ToString() : string.Empty;
-            }
-            return string.Empty;
-        }
-
-        private static void TrySetProperty(object target, string propName, object value)
-        {
-            if (target == null) return;
-            PropertyInfo prop = target.GetType().GetProperty(propName);
-            if (prop != null && prop.CanWrite && prop.PropertyType.IsInstanceOfType(value))
-            {
-                prop.SetValue(target, value);
-            }
         }
     }
 }

@@ -470,12 +470,44 @@ namespace BusinessLogic.Controller
 
             Validation.Id(product.CategoryId);
             Validation.Id(product.SupplierId);
-            Validation.Money(product.Price, "Price", true);
-            Validation.Status(product.Status);
 
-            if (product.StockQuantity < 0)
+            product.Size = string.IsNullOrWhiteSpace(product.Size)
+                ? null
+                : Validation.Required(product.Size, "Size / variant", 100);
+
+            product.Unit = string.IsNullOrWhiteSpace(product.Unit)
+                ? null
+                : Validation.Required(product.Unit, "Unit of measure", 30);
+
+            product.PackSize = string.IsNullOrWhiteSpace(product.PackSize)
+                ? null
+                : product.PackSize.Trim();
+            Validation.Optional(product.PackSize, "Pack size", 100);
+
+            Validation.Money(product.Price, "Price", true);
+
+            if (product.StockQuantity < 0m ||
+                product.StockQuantity > 9999999999.99m ||
+                decimal.Round(product.StockQuantity, 2) != product.StockQuantity)
+            {
                 throw new ArgumentException(
-                    "Stock quantity cannot be negative.");
+                    "Stock quantity must be a non-negative number with at most two decimal places.");
+            }
+
+            if (product.ReorderLevel < 0m ||
+                product.ReorderLevel > 9999999999.99m ||
+                decimal.Round(product.ReorderLevel, 2) != product.ReorderLevel)
+            {
+                throw new ArgumentException(
+                    "Reorder level must be a non-negative number with at most two decimal places.");
+            }
+
+            if (string.IsNullOrWhiteSpace(product.Status))
+                product.Status = "Active";
+            else
+                product.Status = product.Status.Trim();
+
+            Validation.Status(product.Status);
         }
     }
 

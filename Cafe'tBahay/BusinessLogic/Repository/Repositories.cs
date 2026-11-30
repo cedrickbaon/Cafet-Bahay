@@ -414,39 +414,70 @@ namespace BusinessLogic.Repository
                         [ContactNumber] AS ContactNumber,
                         [EmailAddress] AS Email,
                         [Address] AS Address,
-                        [Status] AS Status,
+                        ISNULL([Status], 'Active') AS Status,
                         [Notes/Remarks(Optional)] AS Notes
                       FROM dbo.tblSupplierTable
                       ORDER BY [SupplierName]"));
         }
 
+        internal DataTable Lookup()
+        {
+            return Run(false, (connection, transaction) =>
+                Database.Table(
+                    connection,
+                    transaction,
+                    @"SELECT
+                        [SupplierID] AS Id,
+                        [SupplierName] AS Name
+                      FROM dbo.tblSupplierTable
+                      WHERE ISNULL([Status], 'Active') = 'Active'
+                      ORDER BY [SupplierName]"));
+        }
+
         internal int Add(Supplier supplier)
         {
+            string name = (supplier.SupplierName ?? supplier.Name ?? string.Empty).Trim();
+            string productsSupplied = supplier.ProductsSupplied?.Trim();
+            string contactPerson = supplier.ContactPerson?.Trim();
+            string contactNumber = supplier.ContactNumber?.Trim();
+            string email = (supplier.EmailAddress ?? supplier.Email ?? string.Empty).Trim();
+            string address = (supplier.Address ?? string.Empty).Trim();
+            string notes = supplier.Notes?.Trim();
+            string status = NormalizeStatus(supplier.Status);
+
             return Run(true, (connection, transaction) =>
                 Convert.ToInt32(Database.Scalar(
                     connection,
                     transaction,
                     @"INSERT INTO dbo.tblSupplierTable
-                        ([SupplierName], [ProductSupplied],
-                         [ContactPerson], [ContactNumber],
-                         [EmailAddress], [Address],
+                        ([SupplierName], [ProductSupplied], [ContactPerson],
+                         [ContactNumber], [EmailAddress], [Address],
                          [Status], [Notes/Remarks(Optional)])
                       OUTPUT INSERTED.[SupplierID]
-                      VALUES
-                        (@name, @products, @person, @phone,
-                         @email, @address, @status, @notes)",
-                    "@name", supplier.SupplierName,
-                    "@products", supplier.ProductsSupplied,
-                    "@person", supplier.ContactPerson,
-                    "@phone", supplier.ContactNumber,
-                    "@email", supplier.Email,
-                    "@address", supplier.Address,
-                    "@status", supplier.Status,
-                    "@notes", supplier.Notes)));
+                      VALUES (@name, @products, @contactPerson,
+                              @contactNumber, @email, @address,
+                              @status, @notes)",
+                    "@name", name,
+                    "@products", (object)productsSupplied ?? DBNull.Value,
+                    "@contactPerson", (object)contactPerson ?? DBNull.Value,
+                    "@contactNumber", (object)contactNumber ?? DBNull.Value,
+                    "@email", (object)email ?? DBNull.Value,
+                    "@address", address,
+                    "@status", status,
+                    "@notes", (object)notes ?? DBNull.Value)));
         }
 
         internal void Update(Supplier supplier)
         {
+            string name = (supplier.SupplierName ?? supplier.Name ?? string.Empty).Trim();
+            string productsSupplied = supplier.ProductsSupplied?.Trim();
+            string contactPerson = supplier.ContactPerson?.Trim();
+            string contactNumber = supplier.ContactNumber?.Trim();
+            string email = (supplier.EmailAddress ?? supplier.Email ?? string.Empty).Trim();
+            string address = (supplier.Address ?? string.Empty).Trim();
+            string notes = supplier.Notes?.Trim();
+            string status = NormalizeStatus(supplier.Status);
+
             Run(true, (connection, transaction) =>
             {
                 Database.RequireRow(Database.Execute(
@@ -455,28 +486,28 @@ namespace BusinessLogic.Repository
                     @"UPDATE dbo.tblSupplierTable
                       SET [SupplierName] = @name,
                           [ProductSupplied] = @products,
-                          [ContactPerson] = @person,
-                          [ContactNumber] = @phone,
+                          [ContactPerson] = @contactPerson,
+                          [ContactNumber] = @contactNumber,
                           [EmailAddress] = @email,
                           [Address] = @address,
                           [Status] = @status,
                           [Notes/Remarks(Optional)] = @notes
                       WHERE [SupplierID] = @id",
-                    "@name", supplier.SupplierName,
-                    "@products", supplier.ProductsSupplied,
-                    "@person", supplier.ContactPerson,
-                    "@phone", supplier.ContactNumber,
-                    "@email", supplier.Email,
-                    "@address", supplier.Address,
-                    "@status", supplier.Status,
-                    "@notes", supplier.Notes,
+                    "@name", name,
+                    "@products", (object)productsSupplied ?? DBNull.Value,
+                    "@contactPerson", (object)contactPerson ?? DBNull.Value,
+                    "@contactNumber", (object)contactNumber ?? DBNull.Value,
+                    "@email", (object)email ?? DBNull.Value,
+                    "@address", address,
+                    "@status", status,
+                    "@notes", (object)notes ?? DBNull.Value,
                     "@id", supplier.Id));
 
                 return 0;
             });
         }
 
-        internal void Deactivate(int id)
+        internal void Deactivate(int supplierId)
         {
             Run(true, (connection, transaction) =>
             {
@@ -486,13 +517,13 @@ namespace BusinessLogic.Repository
                     @"UPDATE dbo.tblSupplierTable
                       SET [Status] = 'Inactive'
                       WHERE [SupplierID] = @id",
-                    "@id", id));
+                    "@id", supplierId));
 
                 return 0;
             });
         }
 
-        internal void Delete(int id)
+        internal void Delete(int supplierId)
         {
             Run(true, (connection, transaction) =>
             {
@@ -501,10 +532,17 @@ namespace BusinessLogic.Repository
                     transaction,
                     @"DELETE FROM dbo.tblSupplierTable
                       WHERE [SupplierID] = @id",
-                    "@id", id));
+                    "@id", supplierId));
 
                 return 0;
             });
+        }
+
+        private static string NormalizeStatus(string status)
+        {
+            return string.Equals(status?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
+                ? "Inactive"
+                : "Active";
         }
     }
 
@@ -527,7 +565,8 @@ namespace BusinessLogic.Repository
                         [CategoryID] AS Id,
                         [CategoryName] AS Name,
                         [Description] AS Description,
-                        [Notes/Remarks(Optional)] AS Notes
+                        [Notes/Remarks(Optional)] AS Notes,
+                        ISNULL([Status], 'Active') AS Status
                       FROM dbo.tblCategory
                       ORDER BY [CategoryName]"));
         }
@@ -547,22 +586,31 @@ namespace BusinessLogic.Repository
 
         internal int Add(Category category)
         {
+            string status = string.IsNullOrWhiteSpace(category.Status)
+                ? "Active"
+                : category.Status.Trim();
+
             return Run(true, (connection, transaction) =>
                 Convert.ToInt32(Database.Scalar(
                     connection,
                     transaction,
                     @"INSERT INTO dbo.tblCategory
                         ([CategoryName], [Description],
-                         [Notes/Remarks(Optional)])
+                         [Notes/Remarks(Optional)], [Status])
                       OUTPUT INSERTED.[CategoryID]
-                      VALUES (@name, @description, @notes)",
+                      VALUES (@name, @description, @notes, @status)",
                     "@name", category.Name,
                     "@description", category.Description,
-                    "@notes", category.Notes)));
+                    "@notes", category.Notes,
+                    "@status", status)));
         }
 
         internal void Update(Category category)
         {
+            string status = string.IsNullOrWhiteSpace(category.Status)
+                ? "Active"
+                : category.Status.Trim();
+
             Run(true, (connection, transaction) =>
             {
                 Database.RequireRow(Database.Execute(
@@ -571,11 +619,13 @@ namespace BusinessLogic.Repository
                     @"UPDATE dbo.tblCategory
                       SET [CategoryName] = @name,
                           [Description] = @description,
-                          [Notes/Remarks(Optional)] = @notes
+                          [Notes/Remarks(Optional)] = @notes,
+                          [Status] = @status
                       WHERE [CategoryID] = @id",
                     "@name", category.Name,
                     "@description", category.Description,
                     "@notes", category.Notes,
+                    "@status", status,
                     "@id", category.Id));
 
                 return 0;
@@ -599,42 +649,69 @@ namespace BusinessLogic.Repository
                     connection,
                     transaction,
                     @"SELECT
-                        [ProductID] AS Id,
-                        [ProductName] AS Name,
-                        [CategoryID] AS CategoryId,
-                        [SupplierID] AS SupplierId,
-                        Price,
-                        [StockQuantity] AS StockQuantity,
-                        [ProductStatus] AS Status,
-                        RowVersion
-                      FROM dbo.tblProducts
-                      ORDER BY [ProductName]"));
+                        p.[ProductID] AS Id,
+                        p.[ProductName] AS Name,
+                        p.[CategoryID] AS CategoryId,
+                        c.[CategoryName] AS CategoryName,
+                        p.[SupplierID] AS SupplierId,
+                        s.[SupplierName] AS SupplierName,
+                        ISNULL(p.[Size], '') AS Size,
+                        ISNULL(p.[Unit], '') AS Unit,
+                        ISNULL(p.[PackSize], '') AS PackSize,
+                        p.Price,
+                        p.[StockQuantity] AS StockQuantity,
+                        ISNULL(p.[ReorderLevel], 0) AS ReorderLevel,
+                        ISNULL(p.[ProductStatus], 'Active') AS Status,
+                        p.RowVersion
+                      FROM dbo.tblProducts p
+                      LEFT JOIN dbo.tblCategory c
+                        ON c.[CategoryID] = p.[CategoryID]
+                      LEFT JOIN dbo.tblSupplierTable s
+                        ON s.[SupplierID] = p.[SupplierID]
+                      ORDER BY p.[ProductName], p.[Size]"));
         }
 
         internal int Add(Product product)
         {
+            string name = (product.ProductName ?? product.Name ?? string.Empty).Trim();
+            string size = product.Size?.Trim();
+            string unit = product.Unit?.Trim();
+            string packSize = product.PackSize?.Trim();
+            string status = NormalizeStatus(product.Status);
+
             return Run(true, (connection, transaction) =>
                 Convert.ToInt32(Database.Scalar(
                     connection,
                     transaction,
                     @"INSERT INTO dbo.tblProducts
-                        ([ProductName], [CategoryID],
-                         [SupplierID], Price,
-                         [StockQuantity], [ProductStatus])
+                        ([ProductName], [CategoryID], [SupplierID],
+                         [Size], [Unit], [PackSize],
+                         Price, [StockQuantity], [ReorderLevel], [ProductStatus])
                       OUTPUT INSERTED.[ProductID]
                       VALUES
                         (@name, @category, @supplier,
-                         @price, @stock, @status)",
-                    "@name", product.Name,
+                         @size, @unit, @packSize,
+                         @price, @stock, @reorder, @status)",
+                    "@name", name,
                     "@category", product.CategoryId,
                     "@supplier", product.SupplierId,
+                    "@size", (object)size ?? DBNull.Value,
+                    "@unit", (object)unit ?? DBNull.Value,
+                    "@packSize", (object)packSize ?? DBNull.Value,
                     "@price", product.Price,
                     "@stock", product.StockQuantity,
-                    "@status", product.Status)));
+                    "@reorder", product.ReorderLevel,
+                    "@status", status)));
         }
 
         internal void Update(Product product)
         {
+            string name = (product.ProductName ?? product.Name ?? string.Empty).Trim();
+            string size = product.Size?.Trim();
+            string unit = product.Unit?.Trim();
+            string packSize = product.PackSize?.Trim();
+            string status = NormalizeStatus(product.Status);
+
             Run(true, (connection, transaction) =>
             {
                 Database.RequireRow(Database.Execute(
@@ -644,17 +721,25 @@ namespace BusinessLogic.Repository
                       SET [ProductName] = @name,
                           [CategoryID] = @category,
                           [SupplierID] = @supplier,
+                          [Size] = @size,
+                          [Unit] = @unit,
+                          [PackSize] = @packSize,
                           Price = @price,
                           [StockQuantity] = @stock,
+                          [ReorderLevel] = @reorder,
                           [ProductStatus] = @status
                       WHERE [ProductID] = @id
                         AND RowVersion = @version",
-                    "@name", product.Name,
+                    "@name", name,
                     "@category", product.CategoryId,
                     "@supplier", product.SupplierId,
+                    "@size", (object)size ?? DBNull.Value,
+                    "@unit", (object)unit ?? DBNull.Value,
+                    "@packSize", (object)packSize ?? DBNull.Value,
                     "@price", product.Price,
                     "@stock", product.StockQuantity,
-                    "@status", product.Status,
+                    "@reorder", product.ReorderLevel,
+                    "@status", status,
                     "@id", product.Id,
                     "@version", product.RowVersion));
 
@@ -772,7 +857,16 @@ namespace BusinessLogic.Repository
                       FROM dbo.tblProducts
                       WHERE [ProductStatus] = 'Active'")));
         }
+
+        private static string NormalizeStatus(string status)
+        {
+            return string.Equals(status?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
+                ? "Inactive"
+                : "Active";
+        }
     }
+
+    // Keep your existing Search(...) and CountActive() methods right below here
 
     internal sealed class SalesRepository : RepositoryBase
     {

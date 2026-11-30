@@ -332,7 +332,7 @@
             btnToggleCritical.FlatStyle = FlatStyle.Flat;
             btnToggleCritical.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             btnToggleCritical.ForeColor = Color.White;
-            btnToggleCritical.Location = new Point(238, 16);
+            btnToggleCritical.Location = new Point(242, 11);
             btnToggleCritical.Name = "btnToggleCritical";
             btnToggleCritical.Size = new Size(102, 28);
             btnToggleCritical.TabIndex = 3;
@@ -355,7 +355,7 @@
             lblLowStockCountBadge.BackColor = Color.FromArgb(254, 243, 199);
             lblLowStockCountBadge.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lblLowStockCountBadge.ForeColor = Color.FromArgb(146, 64, 14);
-            lblLowStockCountBadge.Location = new Point(147, 16);
+            lblLowStockCountBadge.Location = new Point(166, 16);
             lblLowStockCountBadge.Name = "lblLowStockCountBadge";
             lblLowStockCountBadge.Size = new Size(28, 20);
             lblLowStockCountBadge.TabIndex = 1;

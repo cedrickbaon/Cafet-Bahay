@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using System.Reflection;
 using System.Windows.Forms;
 using Model;
 
@@ -64,27 +63,11 @@ namespace UI
             return string.Empty;
         }
 
-        private static string GetCategoryStatus(Category cat)
+        private static string NormalizeStatus(string status)
         {
-            if (cat == null) return "Active";
-            PropertyInfo prop = cat.GetType().GetProperty("Status");
-            if (prop != null && prop.CanRead)
-            {
-                object val = prop.GetValue(cat);
-                if (val != null && !string.IsNullOrWhiteSpace(val.ToString()))
-                    return val.ToString();
-            }
-            return "Active";
-        }
-
-        private static void SetCategoryStatus(Category cat, string status)
-        {
-            if (cat == null) return;
-            PropertyInfo prop = cat.GetType().GetProperty("Status");
-            if (prop != null && prop.CanWrite && prop.PropertyType.IsInstanceOfType(status))
-            {
-                prop.SetValue(cat, status);
-            }
+            return string.Equals(status?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
+                ? "Inactive"
+                : "Active";
         }
 
         private List<Category> MapDataTableToCategories(DataTable dt)
@@ -105,18 +88,16 @@ namespace UI
                 string name = GetColumnValue(row, "CategoryName", "Category Name", "Name");
                 string description = GetColumnValue(row, "Description", "CategoryDescription");
                 string notes = GetColumnValue(row, "Notes/Remarks(Optional)", "Notes", "Remarks", "NotesRemarks");
-                string status = GetColumnValue(row, "Status", "CategoryStatus");
+                string status = NormalizeStatus(GetColumnValue(row, "Status", "CategoryStatus"));
 
-                var cat = new Category
+                list.Add(new Category
                 {
                     Id = id,
                     Name = name,
                     Description = description,
-                    Notes = notes
-                };
-                SetCategoryStatus(cat, string.IsNullOrWhiteSpace(status) ? "Active" : status);
-
-                list.Add(cat);
+                    Notes = notes,
+                    Status = status
+                });
             }
 
             return list;
@@ -138,7 +119,7 @@ namespace UI
                         (!string.IsNullOrEmpty(c.Name) && c.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
                         (!string.IsNullOrEmpty(c.Description) && c.Description.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
                         (!string.IsNullOrEmpty(c.Notes) && c.Notes.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                        GetCategoryStatus(c).IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                        (!string.IsNullOrEmpty(c.Status) && c.Status.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0))
                     .ToList();
             }
 
@@ -185,9 +166,9 @@ namespace UI
                     Id = selected.Id,
                     Name = selected.Name,
                     Description = selected.Description,
-                    Notes = selected.Notes
+                    Notes = selected.Notes,
+                    Status = NormalizeStatus(selected.Status)
                 };
-                SetCategoryStatus(copy, GetCategoryStatus(selected));
 
                 using (var form = new CategoryForm(copy))
                 {

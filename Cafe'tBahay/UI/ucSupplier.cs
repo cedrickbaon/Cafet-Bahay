@@ -14,7 +14,7 @@ namespace UI
             InitializeComponent();
             ConfigureGrid();
             WireEvents();
-            LoadSuppliers();
+            UiToolkit.Safe(LoadSuppliers);
         }
 
         private void ConfigureGrid()
@@ -27,7 +27,7 @@ namespace UI
 
         private void WireEvents()
         {
-            btnAddSupplier.Click += (s, e) => OpenAddSupplierForm();
+            btnAddSupplier.Click += (s, e) => UiToolkit.Safe(OpenAddSupplierForm);
             btnClearSearch.Click += (s, e) =>
             {
                 txtSearch.Clear();
@@ -39,21 +39,23 @@ namespace UI
             dtgSupplierItems.CellContentClick += DtgSupplierItems_CellContentClick;
             dtgSupplierItems.CellDoubleClick += (s, e) =>
             {
-                if (e.RowIndex >= 0) OpenEditSupplierForm(e.RowIndex);
+                if (e.RowIndex >= 0) UiToolkit.Safe(() => OpenEditSupplierForm(e.RowIndex));
             };
         }
 
         private void LoadSuppliers()
         {
-            try
-            {
-                _supplierTable = AppServices.Suppliers.GetAll();
-                ApplyFilter();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "Error loading suppliers: " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            _supplierTable = AppServices.Suppliers.GetAll();
+            ApplyFilter();
+        }
+
+        private static string EscapeLikeValue(string value)
+        {
+            return value
+                .Replace("'", "''")
+                .Replace("[", "[[]")
+                .Replace("%", "[%]")
+                .Replace("*", "[*]");
         }
 
         private void ApplyFilter()
@@ -61,7 +63,7 @@ namespace UI
             if (_supplierTable == null) return;
 
             DataView view = _supplierTable.DefaultView;
-            string keyword = txtSearch.Text.Trim().Replace("'", "''");
+            string keyword = EscapeLikeValue(txtSearch.Text.Trim());
 
             string statusFilter = chkShowArchived.Checked
                 ? ""
@@ -75,7 +77,8 @@ namespace UI
                                $"[ContactPerson] LIKE '%{keyword}%' OR " +
                                $"[ContactNumber] LIKE '%{keyword}%' OR " +
                                $"[Email] LIKE '%{keyword}%' OR " +
-                               $"[Address] LIKE '%{keyword}%')";
+                               $"[Address] LIKE '%{keyword}%' OR " +
+                               $"[Notes] LIKE '%{keyword}%')";
             }
 
             if (!string.IsNullOrEmpty(statusFilter) && !string.IsNullOrEmpty(searchFilter))
@@ -124,7 +127,7 @@ namespace UI
 
             if (dtgSupplierItems.Columns[e.ColumnIndex].Name == colEditAction.Name)
             {
-                OpenEditSupplierForm(e.RowIndex);
+                UiToolkit.Safe(() => OpenEditSupplierForm(e.RowIndex));
             }
         }
 
@@ -134,16 +137,9 @@ namespace UI
             {
                 if (form.ShowDialog(this) == DialogResult.OK && form.ResultSupplier != null)
                 {
-                    try
-                    {
-                        AppServices.Suppliers.Add(form.ResultSupplier);
-                        LoadSuppliers();
-                        MessageBox.Show(this, "New supplier added successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(this, "Error saving supplier: " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
+                    AppServices.Suppliers.Add(form.ResultSupplier);
+                    LoadSuppliers();
+                    MessageBox.Show(this, "New supplier added successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
         }
@@ -161,7 +157,11 @@ namespace UI
                     return;
                 }
 
-                string status = GetColumnValue(rowView, "Status");
+                string rawStatus = GetColumnValue(rowView, "Status");
+                string status = string.Equals(rawStatus.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
+                    ? "Inactive"
+                    : "Active";
+
                 var existing = new Supplier
                 {
                     Id = id,
@@ -169,9 +169,9 @@ namespace UI
                     ProductsSupplied = GetColumnValue(rowView, "ProductsSupplied", "ProductSupplied"),
                     ContactPerson = GetColumnValue(rowView, "ContactPerson"),
                     ContactNumber = GetColumnValue(rowView, "ContactNumber", "Phone"),
-                    Email = GetColumnValue(rowView, "Email"),
+                    Email = GetColumnValue(rowView, "Email", "EmailAddress"),
                     Address = GetColumnValue(rowView, "Address"),
-                    Status = string.IsNullOrWhiteSpace(status) ? "Active" : status,
+                    Status = status,
                     Notes = GetColumnValue(rowView, "Notes", "Notes/Remarks(Optional)")
                 };
 
@@ -179,17 +179,10 @@ namespace UI
                 {
                     if (form.ShowDialog(this) == DialogResult.OK && form.ResultSupplier != null)
                     {
-                        try
-                        {
-                            form.ResultSupplier.Id = id;
-                            AppServices.Suppliers.Update(form.ResultSupplier);
-                            LoadSuppliers();
-                            MessageBox.Show(this, "Supplier updated successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show(this, "Error updating supplier: " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        }
+                        form.ResultSupplier.Id = id;
+                        AppServices.Suppliers.Update(form.ResultSupplier);
+                        LoadSuppliers();
+                        MessageBox.Show(this, "Supplier updated successfully!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 }
             }

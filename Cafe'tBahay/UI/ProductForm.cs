@@ -1,13 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Reflection;
 using Model;
 
 namespace UI
@@ -62,6 +56,8 @@ namespace UI
 
         public ProductForm(DataTable categoriesLookup, DataTable suppliersTable, ProductSeed existing = null)
         {
+            InitializeComponent();
+
             IsEditMode = existing != null && existing.Id > 0;
             _productId = IsEditMode ? existing.Id : 0;
             _rowVersion = existing?.RowVersion;
@@ -106,6 +102,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(24, 98),
+                MaxLength = 150,
                 Size = new Size(256, 26),
                 TabIndex = 0,
                 Text = existing?.Name ?? string.Empty
@@ -174,6 +171,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(296, 154),
+                MaxLength = 100,
                 Size = new Size(260, 26),
                 TabIndex = 3,
                 Text = existing?.Size ?? string.Empty
@@ -213,6 +211,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(296, 210),
+                MaxLength = 100,
                 Size = new Size(260, 26),
                 TabIndex = 5,
                 Text = existing?.PackSize ?? string.Empty
@@ -233,10 +232,11 @@ namespace UI
                 DecimalPlaces = 2,
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(24, 266),
-                Maximum = new decimal(new int[] { -1530494977, 23283064, 0, 0 }),
+                Maximum = 99999999.99m,
+                Minimum = 0m,
                 Size = new Size(256, 26),
                 TabIndex = 6,
-                Value = existing != null ? Clamp(_numPriceSafeMin(), decimal.MaxValue, existing.Price) : 0m
+                Value = existing != null ? Clamp(0m, 99999999.99m, existing.Price) : 0m
             };
 
             _lblStock = new Label
@@ -253,10 +253,11 @@ namespace UI
                 DecimalPlaces = 2,
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(296, 266),
-                Maximum = new decimal(new int[] { 100000000, 0, 0, 0 }),
+                Maximum = 9999999999.99m,
+                Minimum = 0m,
                 Size = new Size(260, 26),
                 TabIndex = 7,
-                Value = existing != null ? Clamp(0m, 100000000m, existing.StockQuantity) : 0m
+                Value = existing != null ? Clamp(0m, 9999999999.99m, existing.StockQuantity) : 0m
             };
 
             // Row 5: Reorder Level & Status
@@ -274,10 +275,11 @@ namespace UI
                 DecimalPlaces = 2,
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(24, 322),
-                Maximum = new decimal(new int[] { 100000000, 0, 0, 0 }),
+                Maximum = 9999999999.99m,
+                Minimum = 0m,
                 Size = new Size(256, 26),
                 TabIndex = 8,
-                Value = existing != null ? Clamp(0m, 100000000m, existing.ReorderLevel) : 0m
+                Value = existing != null ? Clamp(0m, 9999999999.99m, existing.ReorderLevel) : 0m
             };
 
             _lblStatus = new Label
@@ -361,8 +363,6 @@ namespace UI
             Shown += (s, e) => ApplyExistingSelections(existing);
         }
 
-        private static decimal _numPriceSafeMin() => 0m;
-
         private static decimal Clamp(decimal min, decimal max, decimal val) =>
             Math.Min(max, Math.Max(min, val));
 
@@ -444,53 +444,24 @@ namespace UI
                 return;
             }
 
-            var prod = new Product
+            ResultProduct = new Product
             {
                 Id = _productId,
                 Name = _txtName.Text.Trim(),
                 CategoryId = UiToolkit.SelectedId(_cmbCategory).Value,
                 SupplierId = UiToolkit.SelectedId(_cmbSupplier).Value,
+                Size = _txtSize.Text.Trim(),
+                Unit = _cmbUnit.SelectedItem.ToString(),
+                PackSize = _txtPackSize.Text.Trim(),
                 Price = _numPrice.Value,
-                StockQuantity = (int)Math.Round(_numStock.Value, MidpointRounding.AwayFromZero),
+                StockQuantity = _numStock.Value,
+                ReorderLevel = _numReorder.Value,
                 Status = _cmbStatus.SelectedItem?.ToString() ?? "Active",
                 RowVersion = _rowVersion
             };
 
-            // Preserve optional/decimal properties on Model.Product if present in your model class
-            TrySetOptionalProductProperties(prod, _txtSize.Text.Trim(), _cmbUnit.SelectedItem.ToString(), _txtPackSize.Text.Trim(), _numStock.Value, _numReorder.Value);
-
-            ResultProduct = prod;
             DialogResult = DialogResult.OK;
             Close();
-        }
-
-        private static void TrySetOptionalProductProperties(Product prod, string size, string unit, string packSize, decimal stockDec, decimal reorderDec)
-        {
-            if (prod == null) return;
-            Type t = prod.GetType();
-
-            SetIfExists(t, prod, "Size", size);
-            SetIfExists(t, prod, "Unit", unit);
-            SetIfExists(t, prod, "PackSize", packSize);
-            SetIfExists(t, prod, "ReorderLevel", reorderDec);
-
-            PropertyInfo stockProp = t.GetProperty("StockQuantity");
-            if (stockProp != null && stockProp.CanWrite && stockProp.PropertyType == typeof(decimal))
-            {
-                stockProp.SetValue(prod, stockDec);
-            }
-        }
-
-        private static void SetIfExists(Type t, object target, string propName, object value)
-        {
-            PropertyInfo p = t.GetProperty(propName);
-            if (p != null && p.CanWrite)
-            {
-                if (p.PropertyType == typeof(int) && value is decimal dVal)
-                    p.SetValue(target, (int)Math.Round(dVal, MidpointRounding.AwayFromZero));
-                else if (p.PropertyType.IsInstanceOfType(value))
-                    p.SetValue(target, value);
-            }
         }
 
         public class ProductSeed

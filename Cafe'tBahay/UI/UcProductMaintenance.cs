@@ -53,12 +53,21 @@ namespace UI
             ApplyFilter();
         }
 
+        private static string EscapeLikeValue(string value)
+        {
+            return value
+                .Replace("'", "''")
+                .Replace("[", "[[]")
+                .Replace("%", "[%]")
+                .Replace("*", "[*]");
+        }
+
         private void ApplyFilter()
         {
             if (_productTable == null) return;
 
             DataView view = _productTable.DefaultView;
-            string keyword = txtSearch.Text.Trim().Replace("'", "''");
+            string keyword = EscapeLikeValue(txtSearch.Text.Trim());
 
             if (!string.IsNullOrEmpty(keyword))
             {
@@ -99,16 +108,19 @@ namespace UI
         {
             if (_productTable == null || !HasColumn(_productTable, "Name")) return false;
 
+            string normName = (candidateName ?? string.Empty).Trim();
+            string normSize = (candidateSize ?? string.Empty).Trim();
+
             foreach (DataRow existing in _productTable.Rows)
             {
                 int existingId = existing["Id"] != DBNull.Value ? Convert.ToInt32(existing["Id"]) : 0;
                 if (excludeId != 0 && existingId == excludeId) continue;
 
-                string existingName = GetStr(existing, "Name");
-                string existingSize = GetStr(existing, "Size");
+                string existingName = GetStr(existing, "Name").Trim();
+                string existingSize = GetStr(existing, "Size").Trim();
 
-                if (string.Equals(existingName, candidateName, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(existingSize, candidateSize, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(existingName, normName, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(existingSize, normSize, StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }

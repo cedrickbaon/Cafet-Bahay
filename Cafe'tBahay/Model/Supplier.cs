@@ -16,7 +16,7 @@
 
         public string Address { get; set; }
 
-        public string Status { get; set; }
+        public string Status { get; set; } = "Active";
 
         public string Notes { get; set; }
 

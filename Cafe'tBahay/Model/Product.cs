@@ -10,11 +10,19 @@
 
         public int SupplierId { get; set; }
 
+        public string Size { get; set; }
+
+        public string Unit { get; set; }
+
+        public string PackSize { get; set; }
+
         public decimal Price { get; set; }
 
-        public int StockQuantity { get; set; }
+        public decimal StockQuantity { get; set; }
 
-        public string Status { get; set; }
+        public decimal ReorderLevel { get; set; }
+
+        public string Status { get; set; } = "Active";
 
         public byte[] RowVersion { get; set; }
 

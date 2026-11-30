@@ -42,6 +42,8 @@ namespace UI
 
         public SupplierForm(Supplier existing = null)
         {
+            InitializeComponent();
+
             IsEditMode = existing != null && existing.Id > 0;
 
             Text = IsEditMode ? "Edit Supplier" : "Add Supplier";
@@ -86,6 +88,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(24, 100),
+                MaxLength = 150,
                 Size = new Size(236, 26),
                 TabIndex = 0,
                 Text = existing?.Name ?? string.Empty
@@ -104,6 +107,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(278, 100),
+                MaxLength = 200,
                 Size = new Size(238, 26),
                 TabIndex = 1,
                 Text = existing?.ProductsSupplied ?? string.Empty
@@ -123,6 +127,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(24, 156),
+                MaxLength = 150,
                 Size = new Size(236, 26),
                 TabIndex = 2,
                 Text = existing?.ContactPerson ?? string.Empty
@@ -141,6 +146,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(278, 156),
+                MaxLength = 30,
                 Size = new Size(238, 26),
                 TabIndex = 3,
                 Text = existing?.ContactNumber ?? string.Empty
@@ -160,6 +166,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(24, 212),
+                MaxLength = 254,
                 Size = new Size(236, 26),
                 TabIndex = 4,
                 Text = existing?.Email ?? string.Empty
@@ -178,6 +185,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(278, 212),
+                MaxLength = 500,
                 Size = new Size(238, 26),
                 TabIndex = 5,
                 Text = existing?.Address ?? string.Empty
@@ -206,7 +214,7 @@ namespace UI
             _cmbStatus.Items.AddRange(new object[] { "Active", "Inactive" });
 
             string initialStatus = !string.IsNullOrWhiteSpace(existing?.Status) &&
-                                   string.Equals(existing.Status, "Inactive", StringComparison.OrdinalIgnoreCase)
+                                   string.Equals(existing.Status.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
                 ? "Inactive"
                 : "Active";
             _cmbStatus.SelectedItem = initialStatus;
@@ -229,6 +237,7 @@ namespace UI
             {
                 Font = new Font("Segoe UI", 9.5F),
                 Location = new Point(24, notesBoxY),
+                MaxLength = 1000,
                 Size = new Size(492, 66),
                 Multiline = true,
                 TabIndex = 7,
