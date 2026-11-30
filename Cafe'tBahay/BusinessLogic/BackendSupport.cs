@@ -305,6 +305,34 @@ BEGIN
     );
 END;");
 
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.Sales', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Sales
+    (
+        SaleID INT IDENTITY(1,1) PRIMARY KEY,
+        SaleDate DATETIME2 NOT NULL DEFAULT GETDATE(),
+        TotalAmount DECIMAL(12,2) NOT NULL DEFAULT (0),
+        PaymentMethod VARCHAR(50) NULL,
+        UserID INT NULL,
+        Status VARCHAR(20) NOT NULL DEFAULT ('Completed')
+    );
+END;");
+
+                Execute(connection, null, @"
+IF OBJECT_ID('dbo.SaleItems', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SaleItems
+    (
+        SaleItemID INT IDENTITY(1,1) PRIMARY KEY,
+        SaleID INT NOT NULL,
+        ProductID INT NOT NULL,
+        Quantity DECIMAL(12,2) NOT NULL DEFAULT (1),
+        UnitPrice DECIMAL(10,2) NOT NULL DEFAULT (0),
+        UnitCost DECIMAL(10,2) NOT NULL DEFAULT (0)
+    );
+END;");
+
                 // 1. tblUser: FullName, FailedAttempts & Status
                 Execute(connection, null, @"
 IF OBJECT_ID('dbo.tblUser', 'U') IS NOT NULL
